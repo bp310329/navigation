@@ -4,12 +4,15 @@
 #include <QQmlApplicationEngine>
 #include <QQuickWindow>
 
+#include <memory>
+
 #include "bluetooth/BluetoothManager.h"
 #include "controller/NavigationController.h"
 #include "controller/TripReceiver.h"
 #include "location/DummyPositionSource.h"
 #include "location/KeyboardDriver.h"
 #include "location/LocationProvider.h"
+#include "location/SerialGpsSource.h"
 #include "routing/RoutingService.h"
 
 int main(int argc, char *argv[])
@@ -25,16 +28,25 @@ int main(int argc, char *argv[])
         QStringLiteral("trip"),
         QStringLiteral("Testing: load a route with stops from a JSON file, as if sent from the phone."),
         QStringLiteral("file"));
-    parser.addOption(tripOption);
+    const QCommandLineOption simulateOption("simulate",
+        "Use a simulated position driven with WASD / arrow keys instead of the GPS.");
+    const QCommandLineOption gpsPortOption("gps-port",
+        "Serial port of the GPS receiver.", "port", "/dev/serial0");
+    parser.addOptions({ tripOption, simulateOption, gpsPortOption });
     parser.process(app);
 
     QQmlApplicationEngine engine;
 
-    // Dummy source until real positioning is available. Replace with e.g.
-    // QGeoPositionInfoSource::createDefaultSource() or QNmeaPositionInfoSource.
-    DummyPositionSource positionSource(QGeoCoordinate(50.2312, 18.9688));
+    std::unique_ptr<QGeoPositionInfoSource> positionSource;
+    DummyPositionSource *dummySource = nullptr; // set only when simulating
+    if (parser.isSet(simulateOption)) {
+        dummySource = new DummyPositionSource(QGeoCoordinate(50.2312, 18.9688));
+        positionSource.reset(dummySource);
+    } else {
+        positionSource = std::make_unique<SerialGpsSource>(parser.value(gpsPortOption));
+    }
 
-    LocationProvider locationProvider(&positionSource);
+    LocationProvider locationProvider(positionSource.get());
 
     // Valhalla routing server: NAV_VALHALLA_URL environment variable, or the
     // per-device default set at configure time (see CMakeUserPresets.json)
@@ -58,13 +70,16 @@ int main(int argc, char *argv[])
 
     // Testing: drive the dummy position with WASD / arrow keys (Shift = faster).
     // When navigation starts, the simulated car is turned to face along the route.
-    KeyboardDriver keyboardDriver(&positionSource);
-    app.installEventFilter(&keyboardDriver);
-    QObject::connect(&controller, &NavigationController::navigatingChanged,
-                     &keyboardDriver, [&](bool navigating) {
-        if (navigating)
-            keyboardDriver.setHeading(controller.heading());
-    });
+    std::unique_ptr<KeyboardDriver> keyboardDriver;
+    if (dummySource) {
+        keyboardDriver = std::make_unique<KeyboardDriver>(dummySource);
+        app.installEventFilter(keyboardDriver.get());
+        QObject::connect(&controller, &NavigationController::navigatingChanged,
+                         keyboardDriver.get(), [&](bool navigating) {
+            if (navigating)
+                keyboardDriver->setHeading(controller.heading());
+        });
+    }
 
     engine.setInitialProperties({
         { "controller", QVariant::fromValue(&controller) },

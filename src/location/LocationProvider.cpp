@@ -2,10 +2,21 @@
 
 #include <QGeoPositionInfo>
 
+namespace {
+// Without a new position for this long the fix counts as lost. Sources report
+// about once a second, so a single missed update is tolerated.
+constexpr int FixTimeoutMs = 3000;
+}
+
 LocationProvider::LocationProvider(QGeoPositionInfoSource *source,
                                    QObject *parent)
     : QObject(parent),
       m_source(source) {
+    m_fixTimeout.setInterval(FixTimeoutMs);
+    m_fixTimeout.setSingleShot(true);
+    connect(&m_fixTimeout, &QTimer::timeout,
+            this, [this] { setLocationAvailable(false); });
+
     if (!m_source)
         return;
 
@@ -31,6 +42,7 @@ void LocationProvider::start() {
 void LocationProvider::stop() {
     if (m_source)
         m_source->stopUpdates();
+    m_fixTimeout.stop();
     setLocationAvailable(false);
 }
 
@@ -49,6 +61,7 @@ void LocationProvider::onPositionUpdated(const QGeoPositionInfo &info) {
     m_position = position;
     emit positionUpdated(m_position);
     setLocationAvailable(m_position.valid);
+    m_fixTimeout.start();
 }
 
 void LocationProvider::onSourceError(QGeoPositionInfoSource::Error error) {

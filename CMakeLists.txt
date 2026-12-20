@@ -13,6 +13,7 @@ find_package(Qt6 6.8 REQUIRED COMPONENTS
     Positioning
     Network
     Bluetooth
+    SerialPort
 )
 
 # MapLibre Native for Qt
@@ -29,6 +30,7 @@ qt_add_executable(appnavigation
     src/location/LocationProvider.cpp
     src/location/DummyPositionSource.cpp
     src/location/KeyboardDriver.cpp
+    src/location/SerialGpsSource.cpp
     src/navigation/RouteTracker.cpp
     src/routing/RoutingService.cpp
 
@@ -41,6 +43,7 @@ qt_add_executable(appnavigation
     include/location/LocationProvider.h
     include/location/DummyPositionSource.h
     include/location/KeyboardDriver.h
+    include/location/SerialGpsSource.h
     include/navigation/RouteTracker.h
     include/routing/Route.h
     include/routing/RoutingService.h
@@ -63,6 +66,7 @@ qt_add_qml_module(appnavigation
         ui/components/BluetoothDialog.qml
         ui/components/Card.qml
         ui/components/FloatingButton.qml
+        ui/components/GpsBanner.qml
         ui/components/Icon.qml
         ui/components/ManeuverBanner.qml
         ui/components/MapView.qml
@@ -89,6 +93,7 @@ target_link_libraries(appnavigation
         Qt6::Positioning
         Qt6::Network
         Qt6::Bluetooth
+        Qt6::SerialPort
         QMapLibre::Location
 )
 
@@ -105,20 +110,33 @@ if(WIN32)
             "The map will not render in a Debug build; use Release or RelWithDebInfo.")
     endif()
 
-    # Copy the MapLibre DLLs and the geoservices plugin next to the executable,
-    # where Qt looks for them at runtime.
+    # Copy the MapLibre DLLs next to the executable, where Windows looks for them.
     add_custom_command(TARGET appnavigation POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
             $<TARGET_FILE:QMapLibre::Core>
             $<TARGET_FILE:QMapLibre::Location>
             $<TARGET_FILE:QMapLibre::QuickPrivate>
             $<TARGET_FILE_DIR:appnavigation>
-        COMMAND ${CMAKE_COMMAND} -E make_directory
-            $<TARGET_FILE_DIR:appnavigation>/geoservices
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            $<TARGET_FILE:QMapLibre::PluginGeoServices>
-            $<TARGET_FILE_DIR:appnavigation>/geoservices
     )
+endif()
+
+# Copy the geoservices plugin next to the executable, where Qt looks for it at
+# runtime. A QMapLibre installed outside Qt's plugin directory (e.g. a custom
+# prefix on Linux) is otherwise not found and the map stays empty.
+add_custom_command(TARGET appnavigation POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E make_directory
+        $<TARGET_FILE_DIR:appnavigation>/geoservices
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        $<TARGET_FILE:QMapLibre::PluginGeoServices>
+        $<TARGET_FILE_DIR:appnavigation>/geoservices
+)
+
+if(UNIX AND NOT APPLE)
+    # The plugin and the QMapLibre libraries carry no RPATH of their own, so
+    # libQMapLibreLocation.so is not found when Qt dlopen()s the plugin. Emit
+    # DT_RPATH instead of DT_RUNPATH: it also applies to libraries loaded
+    # later and to their dependencies, not only to the executable's own.
+    target_link_options(appnavigation PRIVATE "LINKER:--disable-new-dtags")
 endif()
 
 target_include_directories(appnavigation PRIVATE

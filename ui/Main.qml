@@ -141,6 +141,19 @@ ApplicationWindow {
         onEndClicked: window.controller.stopNavigation()
     }
 
+    // --- GPS status ---
+
+    GpsBanner {
+        visible: !window.locationProvider.locationAvailable
+        // Centered at the top, or below the maneuver banner while navigating
+        x: window.navigationVisible ? maneuverBanner.x : (parent.width - width) / 2
+        y: (window.navigationVisible ? maneuverBanner.y + maneuverBanner.height
+                                     : statusBar.height) + Theme.spacing
+
+        // The last known position stays valid after the signal is lost
+        signalLost: window.locationProvider.position.valid
+    }
+
     // --- Floating map buttons ---
 
     FloatingButton {

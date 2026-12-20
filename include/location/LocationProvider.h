@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QObject>
+#include <QTimer>
 #include <QtQml/qqmlregistration.h>
 #include <QGeoPositionInfoSource>
 
@@ -46,6 +47,7 @@ private:
     void setLocationAvailable(bool available);
 
     QGeoPositionInfoSource *m_source;
+    QTimer m_fixTimeout; // runs out when positions stop arriving
     bool m_locationAvailable = false;
     Position m_position;
 };
