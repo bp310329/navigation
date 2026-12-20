@@ -9,8 +9,8 @@ Rectangle {
 
     property int bluetoothState: BluetoothManager.Disconnected
     property string bluetoothDeviceName
-    // Placeholder until a battery source is wired in
-    property int batteryLevel: 76
+    property bool batteryAvailable: false
+    property int batteryLevel: 0
 
     signal bluetoothClicked()
     signal settingsClicked()
@@ -87,12 +87,14 @@ Rectangle {
         Item { implicitWidth: 8 }
 
         Text {
+            visible: root.batteryAvailable
             text: root.batteryLevel + "%"
             color: Theme.textOnDark
             font.pixelSize: Theme.fontSmall
         }
 
         BatteryIndicator {
+            visible: root.batteryAvailable
             level: root.batteryLevel
         }
 

@@ -17,6 +17,7 @@ ApplicationWindow {
     required property TripReceiver tripReceiver
     required property BluetoothManager bluetooth
     required property SystemController systemController
+    required property BatteryMonitor battery
 
     readonly property bool navigationVisible: controller.navigating
 
@@ -34,6 +35,8 @@ ApplicationWindow {
         bluetoothDeviceName: window.bluetooth.deviceName
         onBluetoothClicked: bluetoothDialog.open()
         onSettingsClicked: settingsDialog.open()
+        batteryAvailable: window.battery.available
+        batteryLevel: window.battery.level
     }
 
     BluetoothDialog {
@@ -171,5 +174,40 @@ ApplicationWindow {
         iconColor: mapView.followingLocation ? Theme.accent : Theme.textSecondary
         enabled: mapView.hasLocation
         onClicked: mapView.centerOnCurrentLocation()
+    }
+
+    // --- Shutting down ---
+
+    // Covers everything, so nothing is used while the system stops the app
+    Rectangle {
+        anchors.fill: parent
+        visible: window.systemController.shuttingDown || window.battery.empty
+        z: 100
+        color: Qt.alpha(Theme.chrome, 0.92)
+
+        MouseArea {
+            anchors.fill: parent
+        }
+
+        Column {
+            anchors.centerIn: parent
+            spacing: 16
+
+            Icon {
+                anchors.horizontalCenter: parent.horizontalCenter
+                path: Icons.power
+                size: Theme.iconManeuver
+                color: window.battery.empty ? Theme.danger : Theme.textOnDark
+            }
+
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: window.battery.empty ? qsTr("Battery empty, shutting down…")
+                                           : qsTr("Shutting down…")
+                color: Theme.textOnDark
+                font.pixelSize: Theme.fontTitle
+                font.weight: Font.DemiBold
+            }
+        }
     }
 }

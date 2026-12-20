@@ -33,6 +33,8 @@ qt_add_executable(appnavigation
     src/location/SerialGpsSource.cpp
     src/navigation/RouteTracker.cpp
     src/routing/RoutingService.cpp
+    src/power/BatteryMonitor.cpp
+    src/power/Mcp3208.cpp
     src/system/SystemController.cpp
 
     include/bluetooth/BluetoothManager.h
@@ -48,6 +50,8 @@ qt_add_executable(appnavigation
     include/navigation/RouteTracker.h
     include/routing/Route.h
     include/routing/RoutingService.h
+    include/power/BatteryMonitor.h
+    include/power/Mcp3208.h
     include/system/SystemController.h
 )
 
@@ -149,6 +153,7 @@ target_include_directories(appnavigation PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/include/controller"
     "${CMAKE_CURRENT_SOURCE_DIR}/include/data"
     "${CMAKE_CURRENT_SOURCE_DIR}/include/location"
+    "${CMAKE_CURRENT_SOURCE_DIR}/include/power"
     "${CMAKE_CURRENT_SOURCE_DIR}/include/routing"
     "${CMAKE_CURRENT_SOURCE_DIR}/include/system"
 )

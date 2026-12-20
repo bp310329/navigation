@@ -13,6 +13,7 @@
 #include "location/KeyboardDriver.h"
 #include "location/LocationProvider.h"
 #include "location/SerialGpsSource.h"
+#include "power/BatteryMonitor.h"
 #include "routing/RoutingService.h"
 #include "system/SystemController.h"
 
@@ -71,6 +72,11 @@ int main(int argc, char *argv[])
 
     SystemController systemController;
 
+    // Turn the device off before the battery is over-discharged
+    BatteryMonitor battery;
+    QObject::connect(&battery, &BatteryMonitor::emptyReached,
+                     &systemController, &SystemController::shutdown);
+
     // Testing: drive the dummy position with WASD / arrow keys (Shift = faster).
     // When navigation starts, the simulated car is turned to face along the route.
     std::unique_ptr<KeyboardDriver> keyboardDriver;
@@ -91,9 +97,11 @@ int main(int argc, char *argv[])
         { "tripReceiver", QVariant::fromValue(&tripReceiver) },
         { "bluetooth", QVariant::fromValue(&bluetooth) },
         { "systemController", QVariant::fromValue(&systemController) },
+        { "battery", QVariant::fromValue(&battery) },
     });
 
     locationProvider.start();
+    battery.start();
 
     engine.loadFromModule("navigation", "Main");
 
