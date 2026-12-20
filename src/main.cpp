@@ -14,6 +14,7 @@
 #include "location/LocationProvider.h"
 #include "location/SerialGpsSource.h"
 #include "routing/RoutingService.h"
+#include "system/SystemController.h"
 
 int main(int argc, char *argv[])
 {
@@ -68,6 +69,8 @@ int main(int argc, char *argv[])
             bluetooth.sendMessage(R"({"type":"ack","ok":false,"error":"invalid route"})");
     });
 
+    SystemController systemController;
+
     // Testing: drive the dummy position with WASD / arrow keys (Shift = faster).
     // When navigation starts, the simulated car is turned to face along the route.
     std::unique_ptr<KeyboardDriver> keyboardDriver;
@@ -87,6 +90,7 @@ int main(int argc, char *argv[])
         { "routingService", QVariant::fromValue(&routingService) },
         { "tripReceiver", QVariant::fromValue(&tripReceiver) },
         { "bluetooth", QVariant::fromValue(&bluetooth) },
+        { "systemController", QVariant::fromValue(&systemController) },
     });
 
     locationProvider.start();

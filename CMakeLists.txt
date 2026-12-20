@@ -33,6 +33,7 @@ qt_add_executable(appnavigation
     src/location/SerialGpsSource.cpp
     src/navigation/RouteTracker.cpp
     src/routing/RoutingService.cpp
+    src/system/SystemController.cpp
 
     include/bluetooth/BluetoothManager.h
     include/controller/NavigationController.h
@@ -47,6 +48,7 @@ qt_add_executable(appnavigation
     include/navigation/RouteTracker.h
     include/routing/Route.h
     include/routing/RoutingService.h
+    include/system/SystemController.h
 )
 
 set_source_files_properties(ui/Theme.qml ui/Icons.qml
@@ -72,6 +74,7 @@ qt_add_qml_module(appnavigation
         ui/components/MapView.qml
         ui/components/PillButton.qml
         ui/components/RoutePanel.qml
+        ui/components/SettingsDialog.qml
         ui/components/StatusBar.qml
         ui/components/TripSummary.qml
     RESOURCES
@@ -147,6 +150,7 @@ target_include_directories(appnavigation PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/include/data"
     "${CMAKE_CURRENT_SOURCE_DIR}/include/location"
     "${CMAKE_CURRENT_SOURCE_DIR}/include/routing"
+    "${CMAKE_CURRENT_SOURCE_DIR}/include/system"
 )
 
 # Default Valhalla server, set per device in CMakeUserPresets.json.

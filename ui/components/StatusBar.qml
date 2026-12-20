@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import navigation
 
 // Thin bar at the top: Bluetooth status on the left (tap to manage the
-// connection), clock and battery on the right
+// connection), clock, battery and the settings button on the right
 Rectangle {
     id: root
 
@@ -13,6 +13,7 @@ Rectangle {
     property int batteryLevel: 76
 
     signal bluetoothClicked()
+    signal settingsClicked()
 
     readonly property bool bluetoothConnected: bluetoothState === BluetoothManager.Connected
 
@@ -22,7 +23,7 @@ Rectangle {
     RowLayout {
         anchors.fill: parent
         anchors.leftMargin: 8
-        anchors.rightMargin: 20
+        anchors.rightMargin: 8
         spacing: 12
 
         // Bluetooth status, tappable
@@ -93,6 +94,33 @@ Rectangle {
 
         BatteryIndicator {
             level: root.batteryLevel
+        }
+
+        // Settings button
+        Rectangle {
+            Layout.fillHeight: true
+            Layout.topMargin: 6
+            Layout.bottomMargin: 6
+            implicitWidth: Theme.touchTarget
+            radius: height / 2
+            color: settingsArea.pressed ? Qt.alpha(Theme.textOnDark, 0.16) : "transparent"
+
+            Icon {
+                anchors.centerIn: parent
+                path: Icons.settings
+                size: Theme.iconSmall
+                color: Theme.textOnDark
+            }
+
+            MouseArea {
+                id: settingsArea
+                anchors.fill: parent
+                // Reach the screen edges, the bar is lower than a touch target
+                anchors.topMargin: -6
+                anchors.bottomMargin: -6
+                anchors.rightMargin: -8
+                onClicked: root.settingsClicked()
+            }
         }
     }
 }

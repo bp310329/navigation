@@ -16,6 +16,7 @@ ApplicationWindow {
     required property RoutingService routingService
     required property TripReceiver tripReceiver
     required property BluetoothManager bluetooth
+    required property SystemController systemController
 
     readonly property bool navigationVisible: controller.navigating
 
@@ -32,11 +33,17 @@ ApplicationWindow {
         bluetoothState: window.bluetooth.state
         bluetoothDeviceName: window.bluetooth.deviceName
         onBluetoothClicked: bluetoothDialog.open()
+        onSettingsClicked: settingsDialog.open()
     }
 
     BluetoothDialog {
         id: bluetoothDialog
         bluetooth: window.bluetooth
+    }
+
+    SettingsDialog {
+        id: settingsDialog
+        systemController: window.systemController
     }
 
     MapView {
