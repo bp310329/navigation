@@ -56,6 +56,12 @@ int main(int argc, char *argv[])
                                                      QStringLiteral(NAV_DEFAULT_VALHALLA_URL));
     RoutingService routingService{QUrl(valhallaUrl)};
 
+    // Map style: NAV_MAP_STYLE environment variable, or the per-device default.
+    // A local path is used for the offline map (see scripts/build-offline-map.sh).
+    const QString mapStyleSetting = qEnvironmentVariable("NAV_MAP_STYLE",
+                                                         QStringLiteral(NAV_DEFAULT_MAP_STYLE));
+    const QUrl mapStyle = QUrl::fromUserInput(mapStyleSetting, QString(), QUrl::AssumeLocalFile);
+
     NavigationController controller(&locationProvider, &routingService);
 
     // Routes sent from the phone over Bluetooth. Every message is answered
@@ -98,6 +104,7 @@ int main(int argc, char *argv[])
         { "bluetooth", QVariant::fromValue(&bluetooth) },
         { "systemController", QVariant::fromValue(&systemController) },
         { "battery", QVariant::fromValue(&battery) },
+        { "mapStyle", mapStyle.toString() },
     });
 
     locationProvider.start();

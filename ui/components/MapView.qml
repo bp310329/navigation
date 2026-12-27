@@ -26,6 +26,9 @@ Item {
     property geoCoordinate destinationCoordinate
     readonly property bool hasDestination: destinationCoordinate.isValid
 
+    // Map style URL; read once, when the map is created
+    required property string styleUrl
+
     // Calculated route geometry, bound from RoutingService by the parent
     property var routePath: []
     // Stops of the route in driving order: [{ name, coordinate, reached }].
@@ -111,7 +114,7 @@ Item {
 
         PluginParameter {
             name: "maplibre.map.styles"
-            value: "https://tiles.openfreemap.org/styles/bright"
+            value: root.styleUrl
         }
     }
 

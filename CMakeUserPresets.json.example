@@ -7,7 +7,8 @@
             "inherits": "windows",
             "cacheVariables": {
                 "CMAKE_PREFIX_PATH": "C:/Qt/6.10.3/msvc2022_64;C:/dev/maplibre-install",
-                "NAV_VALHALLA_URL": "http://localhost:8002"
+                "NAV_VALHALLA_URL": "http://localhost:8002",
+                "NAV_MAP_STYLE": "https://tiles.openfreemap.org/styles/bright"
             },
             "environment": {
                 "PATH": "C:/Qt/6.10.3/msvc2022_64/bin;$penv{PATH}"

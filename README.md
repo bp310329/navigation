@@ -11,6 +11,7 @@ Each device keeps its own paths in `CMakeUserPresets.json`, which is not committ
 2. Set `inherits` to `windows` or `linux`.
 3. Set `CMAKE_PREFIX_PATH` to this device's Qt and MapLibre install directories.
 4. Set `NAV_VALHALLA_URL` to this device's Valhalla server.
+5. Set `NAV_MAP_STYLE` to the map style: the online OpenFreeMap URL, or the local style of the offline map (see below).
 
 Then run:
 
@@ -20,7 +21,19 @@ cmake --build --preset local
 ```
 
 The output goes to `build/local/`. In VS Code, CMake Tools picks up the `local` preset automatically.
-To use a different Valhalla server without rebuilding, set the `NAV_VALHALLA_URL` environment variable before starting the app.
+To use a different Valhalla server without rebuilding, set the `NAV_VALHALLA_URL` environment variable (and `NAV_MAP_STYLE` for the map) before starting the app.
+
+### Offline map
+
+The map can be shown without internet from local vector tiles, built from the same OSM extract as the Valhalla routing data:
+
+```sh
+scripts/build-offline-map.sh ~/dev/data/poland-261103.osm.pbf ~/dev/map-data
+```
+
+This downloads its own Java runtime and Planetiler, then builds `map.mbtiles` (OpenMapTiles schema, the same as OpenFreeMap) and a style with its fonts and icons, all in `~/dev/map-data`. The first run also downloads ~1 GB of coastline and Natural Earth data. For all of Poland it takes a few hours on a Raspberry Pi 4.
+
+Then set `NAV_MAP_STYLE` to `~/dev/map-data/style/bright.json` (as an absolute path) in `CMakeUserPresets.json` and reconfigure. Outside the extract's area the map is empty.
 
 ## Routes from the phone
 

@@ -18,6 +18,8 @@ ApplicationWindow {
     required property BluetoothManager bluetooth
     required property SystemController systemController
     required property BatteryMonitor battery
+    // URL of the map style, online or a local file
+    required property string mapStyle
 
     readonly property bool navigationVisible: controller.navigating
 
@@ -51,6 +53,7 @@ ApplicationWindow {
 
     MapView {
         id: mapView
+        styleUrl: window.mapStyle
         anchors.top: statusBar.bottom
         anchors.left: parent.left
         anchors.right: parent.right

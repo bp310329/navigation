@@ -161,8 +161,13 @@ target_include_directories(appnavigation PRIVATE
 # Default Valhalla server, set per device in CMakeUserPresets.json.
 # The NAV_VALHALLA_URL environment variable overrides it at runtime.
 set(NAV_VALHALLA_URL "http://localhost:8002" CACHE STRING "Default Valhalla routing server URL")
+# Default map style, set per device in CMakeUserPresets.json: a URL, or the
+# path of a local style (see scripts/build-offline-map.sh).
+# The NAV_MAP_STYLE environment variable overrides it at runtime.
+set(NAV_MAP_STYLE "https://tiles.openfreemap.org/styles/bright" CACHE STRING "Default map style URL or file path")
 target_compile_definitions(appnavigation PRIVATE
     NAV_DEFAULT_VALHALLA_URL="${NAV_VALHALLA_URL}"
+    NAV_DEFAULT_MAP_STYLE="${NAV_MAP_STYLE}"
 )
 
 include(GNUInstallDirs)
