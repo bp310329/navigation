@@ -2,6 +2,25 @@
     "version": "0.2.0",
     "configurations": [
         {
+            // Needs only CMake Tools and C/C++, not the Qt C++ extension
+            "name": "Debug on Linux / Raspberry Pi (gdb)",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${command:cmake.launchTargetPath}",
+            "args": [],
+            "stopAtEntry": false,
+            "cwd": "${workspaceFolder}",
+            "MIMode": "gdb",
+            "miDebuggerPath": "/usr/bin/gdb",
+            "setupCommands": [
+                {
+                    "description": "Pretty-print standard library types",
+                    "text": "-enable-pretty-printing",
+                    "ignoreFailures": true
+                }
+            ]
+        },
+        {
             "name": "Debug Qt Application with cppdbg",
             "type": "cppdbg",
             "request": "launch",

@@ -39,6 +39,7 @@ ApplicationWindow {
         onSettingsClicked: settingsDialog.open()
         batteryAvailable: window.battery.available
         batteryLevel: window.battery.level
+        batteryVoltage: window.battery.voltage
     }
 
     BluetoothDialog {

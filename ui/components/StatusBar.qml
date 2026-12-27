@@ -11,6 +11,7 @@ Rectangle {
     property string bluetoothDeviceName
     property bool batteryAvailable: false
     property int batteryLevel: 0
+    property real batteryVoltage: 0
 
     signal bluetoothClicked()
     signal settingsClicked()
@@ -85,6 +86,13 @@ Rectangle {
         }
 
         Item { implicitWidth: 8 }
+
+        Text {
+            visible: root.batteryAvailable
+            text: qsTr("%1 V").arg(root.batteryVoltage.toFixed(2))
+            color: Theme.textOnDarkMuted
+            font.pixelSize: Theme.fontSmall
+        }
 
         Text {
             visible: root.batteryAvailable
