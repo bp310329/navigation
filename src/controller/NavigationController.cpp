@@ -254,8 +254,11 @@ void NavigationController::checkOffRoute(const Position &position,
 
     m_lastReroute.start();
     setRerouting(true);
+    // Same vehicle and road preferences as the route being left, e.g. the
+    // ones sent from the phone
     m_routingService->calculateRoute(position.coordinate(), remainingStops,
-                                     position.hasHeading ? position.heading : -1.0);
+                                     position.hasHeading ? position.heading : -1.0,
+                                     m_routingService->route().options);
 }
 
 void NavigationController::setRerouting(bool rerouting) {

@@ -1,6 +1,8 @@
 #include <QCommandLineParser>
 #include <QFile>
 #include <QGuiApplication>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QQmlApplicationEngine>
 #include <QQuickWindow>
 
@@ -70,10 +72,11 @@ int main(int argc, char *argv[])
     BluetoothManager bluetooth;
     QObject::connect(&bluetooth, &BluetoothManager::messageReceived,
                      &tripReceiver, [&](const QByteArray &message) {
-        if (tripReceiver.receive(message))
-            bluetooth.sendMessage(R"({"type":"ack","ok":true})");
-        else
-            bluetooth.sendMessage(R"({"type":"ack","ok":false,"error":"invalid route"})");
+        QString error;
+        QJsonObject ack { { "type", "ack" }, { "ok", tripReceiver.receive(message, &error) } };
+        if (!error.isEmpty())
+            ack.insert("error", error);
+        bluetooth.sendMessage(QJsonDocument(ack).toJson(QJsonDocument::Compact));
     });
 
     SystemController systemController;

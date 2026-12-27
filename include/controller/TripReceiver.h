@@ -2,22 +2,21 @@
 
 #include <QByteArray>
 #include <QList>
+#include <QString>
+#include <optional>
 #include <QObject>
 #include <QtQml/qqmlregistration.h>
 
-#include "data/Destination.h"
 #include "data/Position.h"
+#include "data/TripParser.h"
 
 class LocationProvider;
 class RoutingService;
 
-// Turns a route sent from the phone into a calculated route. The data is JSON
-// with the stops in driving order (format: see DestinationParser). The route
+// Turns a route sent from the phone into a calculated route, with the
+// phone's vehicle and road preferences (format: see TripParser). The route
 // starts at the current position, so without a position fix the calculation
 // waits for the first one.
-//
-// The phone connection delivers the data, e.g.
-//   connect(&bluetooth, &BluetoothManager::dataReceived, &tripReceiver, &TripReceiver::receive);
 class TripReceiver : public QObject {
     Q_OBJECT
     QML_ELEMENT
@@ -29,8 +28,9 @@ public:
                  QObject *parent = nullptr);
 
 public slots:
-    // Returns false and ignores the data when it is not a valid route
-    bool receive(const QByteArray &data);
+    // Returns false and ignores the data when it is not a valid route;
+    // `error` (if given) then says why
+    bool receive(const QByteArray &data, QString *error = nullptr);
 
 signals:
     // A valid route arrived; emitted before its calculation starts
@@ -43,5 +43,5 @@ private:
 
     LocationProvider *m_locationProvider;
     RoutingService *m_routingService;
-    QList<Destination> m_pendingStops; // waiting for a position fix
+    std::optional<Trip> m_pendingTrip; // waiting for a position fix
 };

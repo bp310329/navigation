@@ -39,28 +39,34 @@ Then set `NAV_MAP_STYLE` to `~/dev/map-data/style/bright.json` (as an absolute p
 
 ### Bluetooth connection
 
-Tap the Bluetooth status in the top-left corner. This opens a list of nearby devices; pick the phone to connect to it.
+The phone connects to this device; the device never searches for or connects to the phone.
 
-- The device connects to the phone over Bluetooth Classic (RFCOMM). The phone app must listen for connections on the Serial Port Profile UUID `00001101-0000-1000-8000-00805F9B34FB`.
-- Pair the phone with the device in the system Bluetooth settings first. On Windows, the app can't start pairing itself.
-- Messages in both directions are UTF-8 JSON, one per line, each ending with `
-`.
-- The device answers each message with an acknowledgement: `{"type":"ack","ok":true}`, or `{"type":"ack","ok":false,"error":"invalid route"}` if it can't read the route.
+- The device offers a Bluetooth Classic (RFCOMM) service under the Serial Port Profile UUID `00001101-0000-1000-8000-00805F9B34FB`, named "Navigation", while the app runs. The phone app connects to it. One phone can be connected at a time.
+- Pair the phone with the device in the system Bluetooth settings first.
+- Tap the Bluetooth status in the top-left corner to see the connected phone and to disconnect it.
+- Messages in both directions are UTF-8 JSON, one per line, each ending with `\n`.
+- The device answers each message with an acknowledgement: `{"type":"ack","ok":true}`, or `{"type":"ack","ok":false,"error":"<reason>"}` if it can't use the route, e.g. `"unsupported vehicle"` or `"too many stops (at most 19)"`.
 
 ### Route format
 
-The phone sends a route as JSON. The stops are in driving order, and the last one is the final destination. `name` is optional. A route can have at most 19 stops.
-
 ```json
 {
-    "stops": [
-        { "name": "Spodek", "latitude": 50.2662, "longitude": 19.0253 },
-        { "name": "Chorzów Rynek", "latitude": 50.2977, "longitude": 18.9543 }
+    "type": "route",
+    "version": 1,
+    "vehicle": "motorcycle",
+    "scenicRoads": true,
+    "start": { "lat": 52.2297, "lon": 21.0122 },
+    "pois": [
+        { "order": 1, "id": "node/123", "name": "Castle", "category": "historic=castle", "lat": 52.1, "lon": 21.2 }
     ]
 }
 ```
 
-A single destination object (`{ "name": ..., "latitude": ..., "longitude": ... }`) is also accepted, as a route with one stop.
+- `pois` are the stops, visited by ascending `order` (whole numbers, each used once). The last one is the final destination. A route can have at most 19 stops. `name`, `id` and `category` are optional.
+- `vehicle` is `"car"` or `"motorcycle"`. `scenicRoads: true` avoids motorways in favour of smaller roads, even when that takes longer. Both are optional (car, no scenic roads).
+- `start` is optional and not used: the route always starts at the device's current position.
+
+The vehicle and scenic roads choice apply only to that route, including when it is recalculated after leaving it. Routes created on the device by tapping the map always use the defaults.
 
 `TripReceiver::receive()` takes this data and calculates the route from the current position. While navigating, stops are reached in order. If the car leaves the route, the new route goes only through the stops that haven't been reached yet.
 

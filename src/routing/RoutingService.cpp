@@ -46,7 +46,8 @@ void RoutingService::calculateRoute(const QGeoCoordinate &from,
 
 void RoutingService::calculateRoute(const QGeoCoordinate &from,
                                     const QList<Destination> &stops,
-                                    double heading) {
+                                    double heading,
+                                    const RouteOptions &options) {
     if (!from.isValid() || stops.isEmpty()) {
         setErrorString(tr("Invalid start or destination"));
         return;
@@ -77,11 +78,9 @@ void RoutingService::calculateRoute(const QGeoCoordinate &from,
         });
     }
 
-    const QJsonObject body {
-        { "locations", locations },
-        { "costing", "auto" },
-        { "units", "kilometers" },
-    };
+    QJsonObject body = costing(options);
+    body.insert("locations", locations);
+    body.insert("units", "kilometers");
 
     QUrl url = m_serverUrl;
     url.setPath("/route");
@@ -95,7 +94,7 @@ void RoutingService::calculateRoute(const QGeoCoordinate &from,
         request, QJsonDocument(body).toJson(QJsonDocument::Compact));
     m_pendingReply = reply;
     connect(reply, &QNetworkReply::finished,
-            this, [this, reply, stops] { onReplyFinished(reply, stops); });
+            this, [this, reply, stops, options] { onReplyFinished(reply, stops, options); });
 }
 
 void RoutingService::clearRoute() {
@@ -115,7 +114,8 @@ void RoutingService::abortPendingRequest() {
 }
 
 void RoutingService::onReplyFinished(QNetworkReply *reply,
-                                     const QList<Destination> &stops) {
+                                     const QList<Destination> &stops,
+                                     const RouteOptions &options) {
     reply->deleteLater();
     if (reply == m_pendingReply)
         m_pendingReply = nullptr;
@@ -132,13 +132,32 @@ void RoutingService::onReplyFinished(QNetworkReply *reply,
         return;
     }
 
-    const Route route = parseRoute(json.value("trip").toObject(), stops);
+    Route route = parseRoute(json.value("trip").toObject(), stops);
+    route.options = options;
     if (!route.isValid()) {
         setErrorString(tr("Valhalla returned no route"));
         return;
     }
 
     setRoute(route);
+}
+
+QJsonObject RoutingService::costing(const RouteOptions &options) {
+    const QString model = options.vehicle == RouteOptions::Vehicle::Motorcycle
+        ? QStringLiteral("motorcycle") : QStringLiteral("auto");
+
+    QJsonObject modelOptions;
+    if (options.scenicRoads) {
+        // Valhalla's preference for motorways, 0-1 (default 0.5 for cars, 1.0
+        // for motorcycles). Low enough to leave them for country roads, but
+        // still used where there is no reasonable way around.
+        modelOptions.insert("use_highways", 0.1);
+    }
+
+    QJsonObject body { { "costing", model } };
+    if (!modelOptions.isEmpty())
+        body.insert("costing_options", QJsonObject { { model, modelOptions } });
+    return body;
 }
 
 void RoutingService::setRoute(const Route &route) {

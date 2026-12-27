@@ -2,12 +2,12 @@ import QtQuick
 import QtQuick.Layouts
 import navigation
 
-// Thin bar at the top: Bluetooth status on the left (tap to manage the
+// Thin bar at the top: Bluetooth status on the left (tap to see or end the
 // connection), clock, battery and the settings button on the right
 Rectangle {
     id: root
 
-    property int bluetoothState: BluetoothManager.Disconnected
+    property int bluetoothState: BluetoothManager.Unavailable
     property string bluetoothDeviceName
     property bool batteryAvailable: false
     property int batteryLevel: 0
@@ -43,7 +43,7 @@ Rectangle {
 
                 Icon {
                     anchors.verticalCenter: parent.verticalCenter
-                    path: root.bluetoothState === BluetoothManager.Disconnected
+                    path: root.bluetoothState === BluetoothManager.Unavailable
                           ? Icons.bluetoothDisabled : Icons.bluetooth
                     size: Theme.iconSmall
                     color: root.bluetoothConnected ? Theme.accentOnDark : Theme.textOnDarkMuted
@@ -53,8 +53,8 @@ Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.bluetoothConnected
                           ? (root.bluetoothDeviceName || qsTr("Connected"))
-                          : root.bluetoothState === BluetoothManager.Connecting
-                            ? qsTr("Connecting…")
+                          : root.bluetoothState === BluetoothManager.Unavailable
+                            ? qsTr("Bluetooth off")
                             : qsTr("Not connected")
                     color: root.bluetoothConnected ? Theme.textOnDark : Theme.textOnDarkMuted
                     font.pixelSize: Theme.fontSmall

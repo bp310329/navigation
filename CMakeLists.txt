@@ -26,7 +26,7 @@ qt_add_executable(appnavigation
     src/controller/NavigationController.cpp
     src/controller/TripReceiver.cpp
     src/bluetooth/BluetoothManager.cpp
-    src/data/DestinationParser.cpp
+    src/data/TripParser.cpp
     src/location/LocationProvider.cpp
     src/location/DummyPositionSource.cpp
     src/location/KeyboardDriver.cpp
@@ -41,7 +41,7 @@ qt_add_executable(appnavigation
     include/controller/NavigationController.h
     include/controller/TripReceiver.h
     include/data/Destination.h
-    include/data/DestinationParser.h
+    include/data/TripParser.h
     include/data/Position.h
     include/location/LocationProvider.h
     include/location/DummyPositionSource.h

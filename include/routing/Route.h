@@ -26,6 +26,24 @@ struct Leg {
     double time = 0.0;      // seconds
 };
 
+// How a route is calculated. The defaults are used for routes picked on this
+// device; a route sent from the phone brings its own.
+struct RouteOptions {
+    enum class Vehicle {
+        Car,
+        Motorcycle,
+    };
+
+    Vehicle vehicle = Vehicle::Car;
+    // Prefer smaller roads to motorways, even when that takes longer
+    bool scenicRoads = false;
+
+    bool operator==(const RouteOptions &other) const {
+        return vehicle == other.vehicle && scenicRoads == other.scenicRoads;
+    }
+    bool operator!=(const RouteOptions &other) const { return !(*this == other); }
+};
+
 // Calculated route: geometry plus the maneuvers along it, split into legs.
 // Maneuver and leg shape indices refer to `shape`. Consecutive legs share
 // the shape point of the stop between them.
@@ -35,6 +53,8 @@ struct Route {
     QList<Leg> legs;
     double length = 0.0;    // meters
     double time = 0.0;      // seconds
+    // What it was calculated with; rerouting keeps them
+    RouteOptions options;
 
     bool isValid() const {
         return shape.size() > 1 && !maneuvers.isEmpty() && !legs.isEmpty();

@@ -41,7 +41,8 @@ public:
     // keeps the route from starting with a turn back the way we came.
     void calculateRoute(const QGeoCoordinate &from,
                         const QList<Destination> &stops,
-                        double heading = -1.0);
+                        double heading = -1.0,
+                        const RouteOptions &options = {});
 
     // Single unnamed destination, e.g. picked on the map
     Q_INVOKABLE void calculateRoute(const QGeoCoordinate &from,
@@ -61,12 +62,15 @@ signals:
 
 private:
     void abortPendingRequest();
-    void onReplyFinished(QNetworkReply *reply, const QList<Destination> &stops);
+    void onReplyFinished(QNetworkReply *reply, const QList<Destination> &stops,
+                         const RouteOptions &options);
     void setRoute(const Route &route);
     void setBusy(bool busy);
     void setErrorString(const QString &error);
 
     static Route parseRoute(const QJsonObject &trip, const QList<Destination> &stops);
+    // Valhalla "costing" and "costing_options" for the options
+    static QJsonObject costing(const RouteOptions &options);
     static QList<QGeoCoordinate> decodePolyline(const QByteArray &encoded,
                                                 int precision = 6);
 

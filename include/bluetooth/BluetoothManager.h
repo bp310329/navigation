@@ -1,48 +1,43 @@
 #pragma once
 
-#include <QBluetoothDeviceInfo>
+#include <QBluetoothLocalDevice>
+#include <QBluetoothServiceInfo>
 #include <QBluetoothSocket>
 #include <QBluetoothUuid>
-#include <QList>
 #include <QObject>
-#include <QTimer>
-#include <QVariantList>
 #include <QtQml/qqmlregistration.h>
 
-class QBluetoothDeviceDiscoveryAgent;
+class QBluetoothServer;
 
-// Connection to the phone over Bluetooth Classic (RFCOMM). Finds nearby
-// devices, connects to the phone's service and splits the incoming data
-// into messages.
+// Connection to the phone over Bluetooth Classic (RFCOMM). This device is
+// the server: it offers a service and waits, and the phone connects to it.
+// One phone at a time; the incoming data is split into messages.
 //
-// Protocol: the phone listens on an RFCOMM service with ServiceUuid. Both
-// sides send UTF-8 JSON messages, one per line, each terminated by '\n'.
+// Protocol: this device offers an RFCOMM service with ServiceUuid. Both sides
+// send UTF-8 JSON messages, one per line, each terminated by '\n'.
 class BluetoothManager : public QObject {
     Q_OBJECT
     QML_ELEMENT
     QML_UNCREATABLE("Provided by the application")
 
     Q_PROPERTY(State state READ state NOTIFY stateChanged)
-    // Name and address of the device connected or being connected to
+    // Name and address of the connected phone
     Q_PROPERTY(QString deviceName READ deviceName NOTIFY stateChanged)
     Q_PROPERTY(QString deviceAddress READ deviceAddress NOTIFY stateChanged)
-
-    Q_PROPERTY(bool discovering READ discovering NOTIFY discoveringChanged)
-    // Devices found by discovery: [{ name, address, isPhone }], phones first
-    Q_PROPERTY(QVariantList devices READ devices NOTIFY devicesChanged)
-
-    // Last discovery or connection error; cleared by the next attempt
+    // Bluetooth name of this device, as the phone sees it
+    Q_PROPERTY(QString localName READ localName NOTIFY localNameChanged)
+    // Why the phone cannot connect, while Unavailable
     Q_PROPERTY(QString errorString READ errorString NOTIFY errorStringChanged)
 
 public:
     enum State {
-        Disconnected,
-        Connecting,
+        Unavailable,    // Bluetooth is off or the service cannot be offered
+        Waiting,        // waiting for the phone to connect
         Connected,
     };
     Q_ENUM(State)
 
-    // Serial Port Profile; the phone app has to offer its service under this UUID
+    // Serial Port Profile; the phone app connects to the service with this UUID
     static const QBluetoothUuid ServiceUuid;
 
     explicit BluetoothManager(QObject *parent = nullptr);
@@ -51,15 +46,10 @@ public:
     State state() const;
     QString deviceName() const;
     QString deviceAddress() const;
-    bool discovering() const;
-    QVariantList devices() const;
+    QString localName() const;
     QString errorString() const;
 
-    Q_INVOKABLE void startDiscovery();
-    Q_INVOKABLE void stopDiscovery();
-
-    // `address` as in `devices`, e.g. "AA:BB:CC:DD:EE:FF"
-    Q_INVOKABLE void connectToDevice(const QString &address);
+    // Closes the connection to the phone; it can connect again later
     Q_INVOKABLE void disconnectFromDevice();
 
     // Sends one message; the line terminator is added here
@@ -67,33 +57,30 @@ public:
 
 signals:
     void stateChanged();
-    void discoveringChanged();
-    void devicesChanged();
+    void localNameChanged();
     void errorStringChanged();
     // One complete message from the phone, without the line terminator
     void messageReceived(const QByteArray &message);
 
 private:
-    void onDeviceDiscovered(const QBluetoothDeviceInfo &info);
-    void onDiscoveryFinished();
-    void onSocketConnected();
+    void startListening();
+    void stopListening();
+    void onHostModeChanged(QBluetoothLocalDevice::HostMode mode);
+    void onNewConnection();
     void onSocketDisconnected();
-    void onSocketError(QBluetoothSocket::SocketError error);
     void onReadyRead();
     void closeSocket();
-    void setState(State state);
-    void setDiscovering(bool discovering);
+    void updateState();
     void setErrorString(const QString &error);
 
-    QBluetoothDeviceDiscoveryAgent *m_discoveryAgent;
+    QBluetoothLocalDevice m_localDevice;
+    QBluetoothServer *m_server = nullptr;
+    QBluetoothServiceInfo m_serviceInfo;
     QBluetoothSocket *m_socket = nullptr;
-    QTimer m_connectTimeout;
-    QList<QBluetoothDeviceInfo> m_devices;
     QByteArray m_receiveBuffer;
 
-    State m_state = Disconnected;
+    State m_state = Unavailable;
     QString m_deviceName;
     QString m_deviceAddress;
-    bool m_discovering = false;
     QString m_errorString;
 };

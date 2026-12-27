@@ -2,7 +2,6 @@
 
 #include <QDebug>
 
-#include "data/DestinationParser.h"
 #include "location/LocationProvider.h"
 #include "routing/RoutingService.h"
 
@@ -16,16 +15,19 @@ TripReceiver::TripReceiver(LocationProvider *locationProvider,
             this, &TripReceiver::onPositionUpdated);
 }
 
-bool TripReceiver::receive(const QByteArray &data) {
-    const std::optional<QList<Destination>> stops = DestinationParser::parseStops(data);
-    if (!stops) {
-        qWarning() << "TripReceiver: ignoring invalid route data";
+bool TripReceiver::receive(const QByteArray &data, QString *error) {
+    QString reason;
+    const std::optional<Trip> trip = TripParser::parse(data, &reason);
+    if (!trip) {
+        qWarning().noquote() << "TripReceiver: ignoring route:" << reason;
+        if (error)
+            *error = reason;
         emit tripRejected();
         return false;
     }
 
-    m_pendingStops = *stops;
-    emit tripReceived(int(m_pendingStops.size()));
+    m_pendingTrip = *trip;
+    emit tripReceived(int(m_pendingTrip->stops.size()));
 
     const Position position = m_locationProvider->position();
     if (position.valid)
@@ -34,13 +36,14 @@ bool TripReceiver::receive(const QByteArray &data) {
 }
 
 void TripReceiver::onPositionUpdated(const Position &position) {
-    if (!m_pendingStops.isEmpty() && position.valid)
+    if (m_pendingTrip && position.valid)
         calculate(position);
 }
 
 void TripReceiver::calculate(const Position &position) {
-    const QList<Destination> stops = m_pendingStops;
-    m_pendingStops.clear();
-    m_routingService->calculateRoute(position.coordinate(), stops,
-                                     position.hasHeading ? position.heading : -1.0);
+    const Trip trip = *m_pendingTrip;
+    m_pendingTrip.reset();
+    m_routingService->calculateRoute(position.coordinate(), trip.stops,
+                                     position.hasHeading ? position.heading : -1.0,
+                                     trip.options);
 }
