@@ -16,7 +16,9 @@
 #include "location/LocationProvider.h"
 #include "location/SerialGpsSource.h"
 #include "power/BatteryMonitor.h"
+#include "location/HeadingProvider.h"
 #include "routing/RoutingService.h"
+#include "sensors/CompassSensor.h"
 #include "system/SystemController.h"
 
 int main(int argc, char *argv[])
@@ -25,6 +27,9 @@ int main(int argc, char *argv[])
     QQuickWindow::setGraphicsApi(QSGRendererInterface::OpenGL);
 
     QGuiApplication app(argc, argv);
+    // Where QSettings keeps the compass calibration: ~/.config/navigation/navigation.conf
+    app.setOrganizationName(QStringLiteral("navigation"));
+    app.setApplicationName(QStringLiteral("navigation"));
 
     QCommandLineParser parser;
     parser.addHelpOption();
@@ -64,7 +69,15 @@ int main(int argc, char *argv[])
                                                          QStringLiteral(NAV_DEFAULT_MAP_STYLE));
     const QUrl mapStyle = QUrl::fromUserInput(mapStyleSetting, QString(), QUrl::AssumeLocalFile);
 
+    // Direction of travel: the compass, corrected by the GPS course while
+    // driving. Not when simulating: the simulated course is driven by keys.
+    std::unique_ptr<CompassSensor> compass;
+    if (!dummySource)
+        compass = std::make_unique<CompassSensor>();
+    HeadingProvider headingProvider(&locationProvider, compass.get());
+
     NavigationController controller(&locationProvider, &routingService);
+    controller.setHeadingProvider(&headingProvider);
 
     // Routes sent from the phone over Bluetooth. Every message is answered
     // with an acknowledgement, so the phone knows whether the route was accepted.
@@ -107,11 +120,15 @@ int main(int argc, char *argv[])
         { "bluetooth", QVariant::fromValue(&bluetooth) },
         { "systemController", QVariant::fromValue(&systemController) },
         { "battery", QVariant::fromValue(&battery) },
+        { "headingProvider", QVariant::fromValue(&headingProvider) },
+        { "compass", QVariant::fromValue(compass.get()) },
         { "mapStyle", mapStyle.toString() },
     });
 
     locationProvider.start();
     battery.start();
+    if (compass)
+        compass->start();
 
     engine.loadFromModule("navigation", "Main");
 

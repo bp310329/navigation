@@ -39,7 +39,10 @@ Item {
     // While navigating the map follows the position rotated to `heading`,
     // and the traveled part of the route is drawn in gray.
     property bool navigating: false
+    // Direction of travel; while it is known, the map following the position
+    // is turned so it points up, also when not navigating
     property real heading: 0
+    property bool headingAvailable: false
     property var traveledPath: []
     property var remainingPath: []
 
@@ -64,6 +67,8 @@ Item {
         if (!hasLocation)
             return
         if (!navigating) {
+            if (headingAvailable)
+                map.bearing = heading
             map.center = currentCoordinate
             return
         }
@@ -102,6 +107,8 @@ Item {
             map.tilt = 0
             if (routePath.length > 1)
                 fitRoute()
+            else
+                updateCamera()
         }
     }
 

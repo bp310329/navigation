@@ -57,6 +57,10 @@ double NavigationController::heading() const { return m_heading; }
 QVariantList NavigationController::traveledPath() const { return m_traveledPath; }
 QVariantList NavigationController::remainingPath() const { return m_remainingPath; }
 
+void NavigationController::setHeadingProvider(HeadingProvider *headingProvider) {
+    m_headingProvider = headingProvider;
+}
+
 void NavigationController::startNavigation() {
     const Route &route = m_routingService->route();
     if (!route.isValid())
@@ -180,7 +184,9 @@ void NavigationController::updateProgress(const Position &position) {
 
     // No heading source yet: until the GPS reports a direction of travel,
     // the direction of the route at the current position stands in for it
-    m_heading = position.hasHeading ? position.heading : progress.routeBearing;
+    m_heading = m_headingProvider && m_headingProvider->available() ? m_headingProvider->heading()
+              : position.hasHeading ? position.heading
+              : progress.routeBearing;
 
     // Split the route at the snapped position into traveled and remaining parts
     m_traveledPath.clear();
@@ -257,7 +263,9 @@ void NavigationController::checkOffRoute(const Position &position,
     // Same vehicle and road preferences as the route being left, e.g. the
     // ones sent from the phone
     m_routingService->calculateRoute(position.coordinate(), remainingStops,
-                                     position.hasHeading ? position.heading : -1.0,
+                                     m_headingProvider && m_headingProvider->available()
+                                         ? m_headingProvider->heading()
+                                         : position.hasHeading ? position.heading : -1.0,
                                      m_routingService->route().options);
 }
 

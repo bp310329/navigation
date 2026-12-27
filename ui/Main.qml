@@ -18,6 +18,9 @@ ApplicationWindow {
     required property BluetoothManager bluetooth
     required property SystemController systemController
     required property BatteryMonitor battery
+    required property HeadingProvider headingProvider
+    // Null when there is no compass, e.g. when simulating
+    required property CompassSensor compass
     // URL of the map style, online or a local file
     required property string mapStyle
 
@@ -53,6 +56,7 @@ ApplicationWindow {
     SettingsDialog {
         id: settingsDialog
         systemController: window.systemController
+        compass: window.compass
     }
 
     MapView {
@@ -74,7 +78,9 @@ ApplicationWindow {
                                         : window.routingService.stops
 
         navigating: window.controller.navigating
-        heading: window.controller.heading
+        heading: window.headingProvider.available ? window.headingProvider.heading
+                                                  : window.controller.heading
+        headingAvailable: window.headingProvider.available || window.controller.navigating
         traveledPath: window.controller.traveledPath
         remainingPath: window.controller.remainingPath
 

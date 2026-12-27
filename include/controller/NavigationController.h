@@ -6,6 +6,7 @@
 #include <QtQml/qqmlregistration.h>
 
 #include "data/Position.h"
+#include "location/HeadingProvider.h"
 #include "navigation/RouteTracker.h"
 
 class LocationProvider;
@@ -56,6 +57,9 @@ class NavigationController : public QObject {
     Q_PROPERTY(QVariantList remainingPath READ remainingPath NOTIFY progressChanged)
 
 public:
+    // The direction of travel, when known better than from the position alone
+    void setHeadingProvider(HeadingProvider *headingProvider);
+
     NavigationController(LocationProvider *locationProvider,
                          RoutingService *routingService,
                          QObject *parent = nullptr);
@@ -107,6 +111,7 @@ private:
 
     LocationProvider *m_locationProvider;
     RoutingService *m_routingService;
+    HeadingProvider *m_headingProvider = nullptr;
     RouteTracker m_tracker;
 
     // The whole trip; the current route covers m_tripStops.mid(m_routeFirstStop)
