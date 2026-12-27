@@ -32,10 +32,12 @@ struct RouteOptions {
     enum class Vehicle {
         Car,
         Motorcycle,
+        Bicycle,
     };
 
     Vehicle vehicle = Vehicle::Car;
-    // Prefer smaller roads to motorways, even when that takes longer
+    // Prefer quieter roads, even when that takes longer: smaller roads instead
+    // of motorways, or cycle paths and quiet streets on a bicycle
     bool scenicRoads = false;
 
     bool operator==(const RouteOptions &other) const {

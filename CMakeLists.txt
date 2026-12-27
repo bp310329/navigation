@@ -55,7 +55,7 @@ qt_add_executable(appnavigation
     include/system/SystemController.h
 )
 
-set_source_files_properties(ui/Theme.qml ui/Icons.qml
+set_source_files_properties(ui/Theme.qml ui/Icons.qml ui/Format.qml
     PROPERTIES QT_QML_SINGLETON_TYPE TRUE
 )
 
@@ -68,6 +68,7 @@ qt_add_qml_module(appnavigation
         ui/Main.qml
         ui/Theme.qml
         ui/Icons.qml
+        ui/Format.qml
         ui/components/BatteryIndicator.qml
         ui/components/BluetoothDialog.qml
         ui/components/Card.qml

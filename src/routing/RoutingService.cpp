@@ -23,6 +23,14 @@ QVariantList RoutingService::path() const {
     return m_path;
 }
 
+double RoutingService::routeLength() const {
+    return m_route.length;
+}
+
+double RoutingService::routeTime() const {
+    return m_route.time;
+}
+
 QVariantList RoutingService::stops() const {
     return m_stops;
 }
@@ -143,15 +151,25 @@ void RoutingService::onReplyFinished(QNetworkReply *reply,
 }
 
 QJsonObject RoutingService::costing(const RouteOptions &options) {
-    const QString model = options.vehicle == RouteOptions::Vehicle::Motorcycle
-        ? QStringLiteral("motorcycle") : QStringLiteral("auto");
+    QString model;
+    switch (options.vehicle) {
+    case RouteOptions::Vehicle::Car:        model = QStringLiteral("auto"); break;
+    case RouteOptions::Vehicle::Motorcycle: model = QStringLiteral("motorcycle"); break;
+    case RouteOptions::Vehicle::Bicycle:    model = QStringLiteral("bicycle"); break;
+    }
 
     QJsonObject modelOptions;
     if (options.scenicRoads) {
-        // Valhalla's preference for motorways, 0-1 (default 0.5 for cars, 1.0
-        // for motorcycles). Low enough to leave them for country roads, but
-        // still used where there is no reasonable way around.
-        modelOptions.insert("use_highways", 0.1);
+        if (options.vehicle == RouteOptions::Vehicle::Bicycle) {
+            // Valhalla's willingness to ride on roads with traffic, 0-1
+            // (default 0.5): cycle paths and quiet streets instead
+            modelOptions.insert("use_roads", 0.2);
+        } else {
+            // Valhalla's preference for motorways, 0-1 (default 0.5 for cars,
+            // 1.0 for motorcycles). Low enough to leave them for country
+            // roads, but still used where there is no reasonable way around.
+            modelOptions.insert("use_highways", 0.1);
+        }
     }
 
     QJsonObject body { { "costing", model } };

@@ -105,7 +105,8 @@ ApplicationWindow {
         busy: window.routingService.busy
         errorString: window.routingService.errorString
         canCreateRoute: mapView.hasLocation
-        stops: window.routingService.stops
+        routeLength: window.routingService.routeLength
+        routeTime: window.routingService.routeTime
         phoneName: window.bluetooth.state === BluetoothManager.Connected
                    ? window.bluetooth.deviceName : ""
 

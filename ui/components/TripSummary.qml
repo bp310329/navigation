@@ -33,19 +33,6 @@ Card {
         onTriggered: root.now = new Date()
     }
 
-    function formatDuration(seconds) {
-        const minutes = Math.max(1, Math.round(seconds / 60))
-        if (minutes < 60)
-            return minutes + " min"
-        return Math.floor(minutes / 60) + " h " + (minutes % 60) + " min"
-    }
-
-    function formatDistance(meters) {
-        if (meters >= 1000)
-            return (meters / 1000).toFixed(1) + " km"
-        return Math.round(meters) + " m"
-    }
-
     RowLayout {
         id: content
         anchors.fill: parent
@@ -63,8 +50,8 @@ Card {
                 Layout.fillWidth: true
                 text: qsTr("Stop %1/%2").arg(root.nextStopIndex + 1).arg(root.stopCount)
                       + (root.nextStopName.length > 0 ? ": " + root.nextStopName : "")
-                      + "  ·  " + root.formatDistance(root.distanceToNextStop)
-                      + "  ·  " + root.formatDuration(root.secondsToNextStop)
+                      + "  ·  " + Format.distance(root.distanceToNextStop)
+                      + "  ·  " + Format.duration(root.secondsToNextStop)
                 color: Theme.accent
                 font.pixelSize: Theme.fontSmall
                 font.weight: Font.DemiBold
@@ -72,14 +59,14 @@ Card {
             }
 
             Text {
-                text: root.formatDuration(root.remainingSeconds)
+                text: Format.duration(root.remainingSeconds)
                 color: Theme.eta
                 font.pixelSize: Theme.fontHeadline
                 font.weight: Font.Bold
             }
 
             Text {
-                text: root.formatDistance(root.remainingDistance) + "  ·  "
+                text: Format.distance(root.remainingDistance) + "  ·  "
                       + qsTr("Arrival %1").arg(Qt.formatTime(
                           new Date(root.now.getTime() + root.remainingSeconds * 1000), "HH:mm"))
                 color: Theme.textSecondary

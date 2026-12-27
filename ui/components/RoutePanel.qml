@@ -15,8 +15,9 @@ Card {
     property bool busy: false
     property string errorString
     property bool canCreateRoute: true
-    // Stops of the calculated route: [{ name, coordinate, reached }]
-    property var stops: []
+    // Length (meters) and expected driving time (seconds) of the calculated route
+    property real routeLength: 0
+    property real routeTime: 0
     // Name of the connected phone, empty when not connected
     property string phoneName
 
@@ -27,7 +28,6 @@ Card {
     readonly property bool hasError: errorString.length > 0
     // A route from the phone: calculated, being calculated or failed
     readonly property bool hasPhoneRoute: !hasDestination && (hasRoute || busy || hasError)
-    readonly property string finalStopName: stops.length > 0 ? stops[stops.length - 1].name : ""
 
     implicitHeight: content.implicitHeight + 2 * Theme.cardPadding
 
@@ -40,11 +40,7 @@ Card {
     }
 
     function routeSummary() {
-        if (stops.length > 1)
-            return finalStopName.length > 0
-                ? qsTr("%1 stops · ends at %2").arg(stops.length).arg(finalStopName)
-                : qsTr("%1 stops").arg(stops.length)
-        return finalStopName.length > 0 ? finalStopName : qsTr("Route ready")
+        return Format.distance(routeLength) + "  ·  " + Format.duration(routeTime)
     }
 
     ColumnLayout {

@@ -43,7 +43,17 @@ void TripReceiver::onPositionUpdated(const Position &position) {
 void TripReceiver::calculate(const Position &position) {
     const Trip trip = *m_pendingTrip;
     m_pendingTrip.reset();
-    m_routingService->calculateRoute(position.coordinate(), trip.stops,
+
+    // The trip is a loop: after the last stop it returns to where it was
+    // planned to begin, or else to where it is started from
+    const QGeoCoordinate home = trip.start.isValid() ? trip.start : position.coordinate();
+    Destination back;
+    back.name = tr("Starting point");
+    back.latitude = home.latitude();
+    back.longitude = home.longitude();
+    const QList<Destination> stops = trip.stops + QList<Destination> { back };
+
+    m_routingService->calculateRoute(position.coordinate(), stops,
                                      position.hasHeading ? position.heading : -1.0,
                                      trip.options);
 }

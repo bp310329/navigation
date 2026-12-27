@@ -15,8 +15,8 @@ class RoutingService;
 
 // Turns a route sent from the phone into a calculated route, with the
 // phone's vehicle and road preferences (format: see TripParser). The route
-// starts at the current position, so without a position fix the calculation
-// waits for the first one.
+// starts at the current position, goes through the stops and returns to the
+// trip's start. Without a position fix the calculation waits for the first one.
 class TripReceiver : public QObject {
     Q_OBJECT
     QML_ELEMENT

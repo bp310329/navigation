@@ -52,6 +52,8 @@ std::optional<Trip> TripParser::parse(const QByteArray &data, QString *error) {
         trip.options.vehicle = RouteOptions::Vehicle::Car;
     else if (vehicle.toString() == QLatin1String("motorcycle"))
         trip.options.vehicle = RouteOptions::Vehicle::Motorcycle;
+    else if (vehicle.toString() == QLatin1String("bicycle"))
+        trip.options.vehicle = RouteOptions::Vehicle::Bicycle;
     else
         return fail(error, QStringLiteral("unsupported vehicle"));
 
@@ -61,8 +63,12 @@ std::optional<Trip> TripParser::parse(const QByteArray &data, QString *error) {
     trip.options.scenicRoads = scenicRoads.toBool(false);
 
     const QJsonValue start = object.value("start");
-    if (!start.isUndefined() && !(start.isObject() && isCoordinate(start.toObject())))
-        return fail(error, QStringLiteral("invalid start"));
+    if (!start.isUndefined()) {
+        if (!start.isObject() || !isCoordinate(start.toObject()))
+            return fail(error, QStringLiteral("invalid start"));
+        trip.start = QGeoCoordinate(start.toObject().value("lat").toDouble(),
+                                    start.toObject().value("lon").toDouble());
+    }
 
     const QJsonValue poisValue = object.value("pois");
     if (!poisValue.isArray() || poisValue.toArray().isEmpty())

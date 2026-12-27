@@ -24,6 +24,9 @@ class RoutingService : public QObject {
     Q_PROPERTY(QVariantList path READ path NOTIFY routeChanged)
     // Stops of the current route: [{ name, coordinate, reached: false }]
     Q_PROPERTY(QVariantList stops READ stops NOTIFY routeChanged)
+    // Length (meters) and expected driving time (seconds) of the whole route
+    Q_PROPERTY(double routeLength READ routeLength NOTIFY routeChanged)
+    Q_PROPERTY(double routeTime READ routeTime NOTIFY routeChanged)
     Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
     Q_PROPERTY(QString errorString READ errorString NOTIFY errorStringChanged)
 
@@ -33,6 +36,8 @@ public:
     const Route &route() const;
     QVariantList path() const;
     QVariantList stops() const;
+    double routeLength() const;
+    double routeTime() const;
     bool busy() const;
     QString errorString() const;
 

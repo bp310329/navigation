@@ -62,13 +62,13 @@ The phone connects to this device; the device never searches for or connects to 
 }
 ```
 
-- `pois` are the stops, visited by ascending `order` (whole numbers, each used once). The last one is the final destination. A route can have at most 19 stops. `name`, `id` and `category` are optional.
-- `vehicle` is `"car"` or `"motorcycle"`. `scenicRoads: true` avoids motorways in favour of smaller roads, even when that takes longer. Both are optional (car, no scenic roads).
-- `start` is optional and not used: the route always starts at the device's current position.
+- `pois` are the stops, visited by ascending `order` (whole numbers, each used once). A route can have at most 18 stops. `name`, `id` and `category` are optional.
+- `vehicle` is `"car"`, `"motorcycle"` or `"bicycle"`. `scenicRoads: true` prefers quieter roads even when that takes longer: smaller roads instead of motorways, or on a bicycle, cycle paths and quiet streets. Both are optional (car, no scenic roads).
+- The route starts at the device's current position and, after the last stop, returns to `start`. Without `start` it returns to where the route was calculated.
 
 The vehicle and scenic roads choice apply only to that route, including when it is recalculated after leaving it. Routes created on the device by tapping the map always use the defaults.
 
-`TripReceiver::receive()` takes this data and calculates the route from the current position. While navigating, stops are reached in order. If the car leaves the route, the new route goes only through the stops that haven't been reached yet.
+`TripReceiver::receive()` takes this data and calculates the route from the current position, through the stops and back to the start. While navigating, stops are reached in order. If the car leaves the route, the new route goes only through the stops that haven't been reached yet.
 
 To test without a phone, load a route from a file:
 
