@@ -19,10 +19,11 @@ bool TripReceiver::receive(const QByteArray &data, QString *error) {
     QString reason;
     const std::optional<Trip> trip = TripParser::parse(data, &reason);
     if (!trip) {
-        qWarning().noquote() << "TripReceiver: ignoring route:" << reason;
+        qWarning().noquote() << "TripReceiver: ignoring route:" << reason
+                             << "| received:" << QString::fromUtf8(data.left(500));
         if (error)
             *error = reason;
-        emit tripRejected();
+        emit tripRejected(reason);
         return false;
     }
 
@@ -53,7 +54,7 @@ void TripReceiver::calculate(const Position &position) {
     back.longitude = home.longitude();
     const QList<Destination> stops = trip.stops + QList<Destination> { back };
 
-    m_routingService->calculateRoute(position.coordinate(), stops,
-                                     position.hasHeading ? position.heading : -1.0,
-                                     trip.options);
+    // No heading: the phone app sends none, and it changes which road the
+    // start is placed on, so the route could differ from the phone's
+    m_routingService->calculateRoute(position.coordinate(), stops, -1.0, trip.options);
 }

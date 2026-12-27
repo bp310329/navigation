@@ -35,7 +35,8 @@ public slots:
 signals:
     // A valid route arrived; emitted before its calculation starts
     void tripReceived(int stopCount);
-    void tripRejected();
+    // The data was not a usable route; `reason` says why
+    void tripRejected(const QString &reason);
 
 private:
     void onPositionUpdated(const Position &position);

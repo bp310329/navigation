@@ -36,8 +36,8 @@ struct RouteOptions {
     };
 
     Vehicle vehicle = Vehicle::Car;
-    // Prefer quieter roads, even when that takes longer: smaller roads instead
-    // of motorways, or cycle paths and quiet streets on a bicycle
+    // Prefer quieter roads, even when that takes longer; the same Valhalla
+    // options as the phone app use (see RoutingService::costing())
     bool scenicRoads = false;
 
     bool operator==(const RouteOptions &other) const {

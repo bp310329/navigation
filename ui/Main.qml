@@ -23,6 +23,9 @@ ApplicationWindow {
 
     readonly property bool navigationVisible: controller.navigating
 
+    // Why the last route from the phone was rejected; cleared by the next one
+    property string tripError
+
     // The bottom card currently on screen
     readonly property Item bottomPanel: navigationVisible ? tripSummary : routePanel
 
@@ -84,7 +87,13 @@ ApplicationWindow {
     Connections {
         target: window.tripReceiver
         function onTripReceived() {
+            window.tripError = ""
             mapView.clearDestination()
+            bluetoothDialog.close()
+        }
+        // Shown in the route panel, so a rejected route does not go unnoticed
+        function onTripRejected(reason) {
+            window.tripError = qsTr("Route from the phone rejected: %1").arg(reason)
             bluetoothDialog.close()
         }
     }
@@ -103,7 +112,7 @@ ApplicationWindow {
         destinationCoordinate: mapView.destinationCoordinate
         hasRoute: window.routingService.path.length > 1
         busy: window.routingService.busy
-        errorString: window.routingService.errorString
+        errorString: window.routingService.errorString || window.tripError
         canCreateRoute: mapView.hasLocation
         routeLength: window.routingService.routeLength
         routeTime: window.routingService.routeTime
@@ -115,6 +124,7 @@ ApplicationWindow {
                                   mapView.currentCoordinate,
                                   mapView.destinationCoordinate)
         onClearClicked: {
+            window.tripError = ""
             mapView.clearDestination()
             window.routingService.clearRoute()
         }

@@ -70,7 +70,8 @@ void RoutingService::calculateRoute(const QGeoCoordinate &from,
     // Only the newest request matters
     abortPendingRequest();
 
-    QJsonObject start { { "lat", from.latitude() }, { "lon", from.longitude() } };
+    QJsonObject start { { "lat", from.latitude() }, { "lon", from.longitude() },
+                        { "type", "break" } };
     if (heading >= 0.0) {
         start.insert("heading", qRound(heading) % 360);
         start.insert("heading_tolerance", 45);
@@ -158,17 +159,23 @@ QJsonObject RoutingService::costing(const RouteOptions &options) {
     case RouteOptions::Vehicle::Bicycle:    model = QStringLiteral("bicycle"); break;
     }
 
+    // The same values as the phone app, so a route from the phone comes out
+    // the same here. Without scenic roads no options are sent, as by the
+    // phone app, and Valhalla's defaults apply.
     QJsonObject modelOptions;
     if (options.scenicRoads) {
-        if (options.vehicle == RouteOptions::Vehicle::Bicycle) {
-            // Valhalla's willingness to ride on roads with traffic, 0-1
-            // (default 0.5): cycle paths and quiet streets instead
-            modelOptions.insert("use_roads", 0.2);
-        } else {
-            // Valhalla's preference for motorways, 0-1 (default 0.5 for cars,
-            // 1.0 for motorcycles). Low enough to leave them for country
-            // roads, but still used where there is no reasonable way around.
-            modelOptions.insert("use_highways", 0.1);
+        switch (options.vehicle) {
+        case RouteOptions::Vehicle::Car:
+            modelOptions = { { "use_highways", 0.3 }, { "use_tolls", 0.5 } };
+            break;
+        case RouteOptions::Vehicle::Motorcycle:
+            modelOptions = { { "use_highways", 0.2 }, { "use_tolls", 0.5 },
+                             { "use_trails", 0.0 } };
+            break;
+        case RouteOptions::Vehicle::Bicycle:
+            modelOptions = { { "bicycle_type", "Hybrid" }, { "use_roads", 0.3 },
+                             { "use_hills", 0.5 } };
+            break;
         }
     }
 

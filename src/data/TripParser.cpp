@@ -41,7 +41,8 @@ std::optional<Trip> TripParser::parse(const QByteArray &data, QString *error) {
     const QJsonObject object = document.object();
 
     if (object.value("type").toString() != QLatin1String("route"))
-        return fail(error, QStringLiteral("unsupported message type"));
+        return fail(error, QStringLiteral("unsupported message type: %1")
+                               .arg(object.value("type").toString()));
     if (!isInteger(object.value("version")) || object.value("version").toInt() != Version)
         return fail(error, QStringLiteral("unsupported version"));
 
@@ -52,10 +53,13 @@ std::optional<Trip> TripParser::parse(const QByteArray &data, QString *error) {
         trip.options.vehicle = RouteOptions::Vehicle::Car;
     else if (vehicle.toString() == QLatin1String("motorcycle"))
         trip.options.vehicle = RouteOptions::Vehicle::Motorcycle;
-    else if (vehicle.toString() == QLatin1String("bicycle"))
+    // The phone app sends "bike"
+    else if (vehicle.toString() == QLatin1String("bike")
+             || vehicle.toString() == QLatin1String("bicycle"))
         trip.options.vehicle = RouteOptions::Vehicle::Bicycle;
     else
-        return fail(error, QStringLiteral("unsupported vehicle"));
+        return fail(error, QStringLiteral("unsupported vehicle: %1")
+                               .arg(QString::fromUtf8(QJsonDocument(QJsonArray { vehicle }).toJson(QJsonDocument::Compact)).mid(1).chopped(1)));
 
     const QJsonValue scenicRoads = object.value("scenicRoads");
     if (!scenicRoads.isUndefined() && !scenicRoads.isBool())

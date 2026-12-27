@@ -20,7 +20,7 @@ struct Trip {
 // Parses a route sent from the phone (protocol version 1):
 //
 //   { "type": "route", "version": 1,
-//     "vehicle": "motorcycle",          // "car", "motorcycle" or "bicycle"
+//     "vehicle": "motorcycle",          // "car", "motorcycle" or "bike" ("bicycle")
 //     "scenicRoads": true,              // prefer quieter roads
 //     "start": { "lat": 52.2297, "lon": 21.0122 },
 //     "pois": [ { "order": 1, "id": "node/123", "name": "Castle",

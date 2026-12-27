@@ -63,8 +63,18 @@ The phone connects to this device; the device never searches for or connects to 
 ```
 
 - `pois` are the stops, visited by ascending `order` (whole numbers, each used once). A route can have at most 18 stops. `name`, `id` and `category` are optional.
-- `vehicle` is `"car"`, `"motorcycle"` or `"bicycle"`. `scenicRoads: true` prefers quieter roads even when that takes longer: smaller roads instead of motorways, or on a bicycle, cycle paths and quiet streets. Both are optional (car, no scenic roads).
+- `vehicle` is `"car"`, `"motorcycle"` or `"bike"` (`"bicycle"` is accepted too). `scenicRoads: true` prefers quieter roads even when that takes longer. Both are optional (car, no scenic roads).
 - The route starts at the device's current position and, after the last stop, returns to `start`. Without `start` it returns to where the route was calculated.
+
+The route is requested from Valhalla the same way the phone app requests it, so with the same map data both get the same route:
+
+| `vehicle` | Valhalla costing | Options with `scenicRoads: true` |
+|---|---|---|
+| `car` | `auto` | `use_highways: 0.3`, `use_tolls: 0.5` |
+| `motorcycle` | `motorcycle` | `use_highways: 0.2`, `use_tolls: 0.5`, `use_trails: 0.0` |
+| `bike` | `bicycle` | `bicycle_type: "Hybrid"`, `use_roads: 0.3`, `use_hills: 0.5` |
+
+Without scenic roads no options are sent, and Valhalla's defaults apply. Every location is a `break`, without a heading. The phone app's server (Stadia Maps) can run another Valhalla version or newer map data than this device, so routes can still differ slightly.
 
 The vehicle and scenic roads choice apply only to that route, including when it is recalculated after leaving it. Routes created on the device by tapping the map always use the defaults.
 
