@@ -1,7 +1,7 @@
 #!/bin/sh
 # Builds the offline map: vector tiles for the area of an OSM extract (OpenMapTiles
 # schema, the same as OpenFreeMap), plus the style, fonts and icons, all stored
-# locally. Point the app at the generated style with NAV_MAP_STYLE.
+# locally. The app loads the style from ~/dev/map-data/style/bright.json.
 #
 #   scripts/build-offline-map.sh <extract.osm.pbf> [data-dir]   # everything
 #   scripts/build-offline-map.sh --style-only [data-dir]        # style only

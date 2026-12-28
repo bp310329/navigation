@@ -18,19 +18,17 @@ ApplicationWindow {
     required property BluetoothManager bluetooth
     required property SystemController systemController
     required property BatteryMonitor battery
-    required property HeadingProvider headingProvider
-    // Null when there is no compass, e.g. when simulating
     required property CompassSensor compass
-    // URL of the map style, online or a local file
+    // URL of the local map style
     required property string mapStyle
 
-    readonly property bool navigationVisible: controller.navigating
+    readonly property bool navigating: controller.navigating
 
     // Why the last route from the phone was rejected; cleared by the next one
     property string tripError
 
     // The bottom card currently on screen
-    readonly property Item bottomPanel: navigationVisible ? tripSummary : routePanel
+    readonly property Item bottomPanel: navigating ? tripSummary : routePanel
 
     StatusBar {
         id: statusBar
@@ -74,12 +72,11 @@ ApplicationWindow {
         currentCoordinate: window.locationProvider.position.coordinate
         routePath: window.routingService.path
         // While navigating, the whole trip with the reached stops marked
-        stops: window.navigationVisible ? window.controller.stops
+        stops: window.navigating ? window.controller.stops
                                         : window.routingService.stops
 
         navigating: window.controller.navigating
-        heading: window.headingProvider.available ? window.headingProvider.heading
-                                                  : window.controller.heading
+        heading: window.controller.heading
         traveledPath: window.controller.traveledPath
         remainingPath: window.controller.remainingPath
 
@@ -107,7 +104,7 @@ ApplicationWindow {
 
     RoutePanel {
         id: routePanel
-        visible: !window.navigationVisible
+        visible: !window.navigating
         anchors.bottom: parent.bottom
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottomMargin: Theme.spacing
@@ -139,7 +136,7 @@ ApplicationWindow {
 
     ManeuverBanner {
         id: maneuverBanner
-        visible: window.navigationVisible
+        visible: window.navigating
         anchors.top: statusBar.bottom
         anchors.left: parent.left
         anchors.margins: Theme.spacing
@@ -154,7 +151,7 @@ ApplicationWindow {
 
     TripSummary {
         id: tripSummary
-        visible: window.navigationVisible
+        visible: window.navigating
         anchors.bottom: parent.bottom
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottomMargin: Theme.spacing
@@ -176,8 +173,8 @@ ApplicationWindow {
     GpsBanner {
         visible: !window.locationProvider.locationAvailable
         // Centered at the top, or below the maneuver banner while navigating
-        x: window.navigationVisible ? maneuverBanner.x : (parent.width - width) / 2
-        y: (window.navigationVisible ? maneuverBanner.y + maneuverBanner.height
+        x: window.navigating ? maneuverBanner.x : (parent.width - width) / 2
+        y: (window.navigating ? maneuverBanner.y + maneuverBanner.height
                                      : statusBar.height) + Theme.spacing
 
         // The last known position stays valid after the signal is lost

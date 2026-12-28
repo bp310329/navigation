@@ -15,5 +15,4 @@ struct Destination {
         return name == other.name && latitude == other.latitude
             && longitude == other.longitude;
     }
-    bool operator!=(const Destination &other) const { return !(*this == other); }
 };

@@ -38,6 +38,6 @@ public:
     // position, the stops and the return to the start
     static constexpr int MaxStops = 18;
 
-    // Without a value, `error` (if given) says what is wrong, for the reply to the phone
-    static std::optional<Trip> parse(const QByteArray &data, QString *error = nullptr);
+    // Without a value, `error` says what is wrong, for the reply to the phone
+    static std::optional<Trip> parse(const QByteArray &data, QString *error);
 };

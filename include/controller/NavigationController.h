@@ -6,9 +6,9 @@
 #include <QtQml/qqmlregistration.h>
 
 #include "data/Position.h"
-#include "location/HeadingProvider.h"
 #include "navigation/RouteTracker.h"
 
+class HeadingProvider;
 class LocationProvider;
 class RoutingService;
 
@@ -24,8 +24,6 @@ class NavigationController : public QObject {
     QML_UNCREATABLE("Provided by the application")
 
     Q_PROPERTY(bool navigating READ navigating NOTIFY navigatingChanged)
-    // The final destination is reached
-    Q_PROPERTY(bool arrived READ arrived NOTIFY progressChanged)
     // A new route is being calculated after leaving the current one
     Q_PROPERTY(bool rerouting READ rerouting NOTIFY reroutingChanged)
 
@@ -51,21 +49,19 @@ class NavigationController : public QObject {
     Q_PROPERTY(double distanceToNextStop READ distanceToNextStop NOTIFY progressChanged)
     Q_PROPERTY(int secondsToNextStop READ secondsToNextStop NOTIFY progressChanged)
 
-    // Direction of travel in degrees, used to rotate the map
-    Q_PROPERTY(double heading READ heading NOTIFY progressChanged)
+    // Direction of travel in degrees, used to rotate the map: from
+    // HeadingProvider, or else the direction of the route at the position
+    Q_PROPERTY(double heading READ heading NOTIFY headingChanged)
     Q_PROPERTY(QVariantList traveledPath READ traveledPath NOTIFY progressChanged)
     Q_PROPERTY(QVariantList remainingPath READ remainingPath NOTIFY progressChanged)
 
 public:
-    // The direction of travel, when known better than from the position alone
-    void setHeadingProvider(HeadingProvider *headingProvider);
-
     NavigationController(LocationProvider *locationProvider,
                          RoutingService *routingService,
+                         HeadingProvider *headingProvider,
                          QObject *parent = nullptr);
 
     bool navigating() const;
-    bool arrived() const;
     bool rerouting() const;
     QString maneuverType() const;
     QString instruction() const;
@@ -88,12 +84,11 @@ public:
     Q_INVOKABLE void stopNavigation();
 
 signals:
-    void navigatingChanged(bool navigating);
+    void navigatingChanged();
     void progressChanged();
+    void headingChanged();
     void reroutingChanged();
     void stopsChanged();
-    // A stop of the trip was reached; the last index is the final destination
-    void stopReached(int index);
 
 private:
     void onPositionUpdated(const Position &position);
@@ -111,7 +106,7 @@ private:
 
     LocationProvider *m_locationProvider;
     RoutingService *m_routingService;
-    HeadingProvider *m_headingProvider = nullptr;
+    HeadingProvider *m_headingProvider;
     RouteTracker m_tracker;
 
     // The whole trip; the current route covers m_tripStops.mid(m_routeFirstStop)
@@ -133,7 +128,7 @@ private:
     int m_remainingSeconds = 0;
     double m_distanceToNextStop = 0.0;
     int m_secondsToNextStop = 0;
-    double m_heading = 0.0;
+    double m_routeBearing = 0.0;  // direction of the route at the position
     QVariantList m_traveledPath;
     QVariantList m_remainingPath;
 };

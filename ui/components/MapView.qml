@@ -309,7 +309,6 @@ Item {
             }
         }
 
-        // Tap / click to place the destination
         // One tap places the destination (not while navigating), two zoom in.
         // The single tap waits for the double-tap interval, so zooming in
         // does not also move the destination.
@@ -375,7 +374,7 @@ Item {
             }
         }
 
-        // Zoom with mouse wheel, keeping the point under the cursor in place
+        // Zoom with the mouse wheel, keeping the point under the cursor in place
         WheelHandler {
             id: wheel
             target: null
@@ -388,7 +387,7 @@ Item {
             }
         }
 
-        // Zoom and rotate with two fingers (touchscreen / touchpad pinch).
+        // Zoom and rotate with two fingers.
         // Turning starts only after a clear twist, so zooming does not turn
         // the map by accident, and it snaps to north when close.
         PinchHandler {
@@ -433,7 +432,7 @@ Item {
             }
         }
 
-        // Smooth zoom for double tap and the zoom shortcuts
+        // Smooth zoom for double tap
         property real animatedZoom
         property point zoomAnchor
         property geoCoordinate zoomAnchorCoordinate
@@ -450,18 +449,6 @@ Item {
             property: "animatedZoom"
             duration: 250
             easing.type: Easing.OutCubic
-        }
-
-        // Keyboard zoom (Ctrl + / Ctrl -)
-        Shortcut {
-            enabled: map.zoomLevel < map.maximumZoomLevel
-            sequences: [StandardKey.ZoomIn]
-            onActivated: root.zoomAround(Qt.point(map.width / 2, map.height / 2), 1)
-        }
-        Shortcut {
-            enabled: map.zoomLevel > map.minimumZoomLevel
-            sequences: [StandardKey.ZoomOut]
-            onActivated: root.zoomAround(Qt.point(map.width / 2, map.height / 2), -1)
         }
     }
 }

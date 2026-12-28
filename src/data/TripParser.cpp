@@ -9,8 +9,7 @@
 
 namespace {
 std::optional<Trip> fail(QString *error, const QString &message) {
-    if (error)
-        *error = message;
+    *error = message;
     return std::nullopt;
 }
 
@@ -48,18 +47,17 @@ std::optional<Trip> TripParser::parse(const QByteArray &data, QString *error) {
 
     Trip trip;
 
+    // Car when not given; the phone app sends "bike" for bicycles
     const QJsonValue vehicle = object.value("vehicle");
-    if (vehicle.isUndefined() || vehicle.toString() == QLatin1String("car"))
+    const QString vehicleName = vehicle.isUndefined() ? QStringLiteral("car") : vehicle.toString();
+    if (vehicleName == QLatin1String("car"))
         trip.options.vehicle = RouteOptions::Vehicle::Car;
-    else if (vehicle.toString() == QLatin1String("motorcycle"))
+    else if (vehicleName == QLatin1String("motorcycle"))
         trip.options.vehicle = RouteOptions::Vehicle::Motorcycle;
-    // The phone app sends "bike"
-    else if (vehicle.toString() == QLatin1String("bike")
-             || vehicle.toString() == QLatin1String("bicycle"))
+    else if (vehicleName == QLatin1String("bike") || vehicleName == QLatin1String("bicycle"))
         trip.options.vehicle = RouteOptions::Vehicle::Bicycle;
     else
-        return fail(error, QStringLiteral("unsupported vehicle: %1")
-                               .arg(QString::fromUtf8(QJsonDocument(QJsonArray { vehicle }).toJson(QJsonDocument::Compact)).mid(1).chopped(1)));
+        return fail(error, QStringLiteral("unsupported vehicle: \"%1\"").arg(vehicleName));
 
     const QJsonValue scenicRoads = object.value("scenicRoads");
     if (!scenicRoads.isUndefined() && !scenicRoads.isBool())

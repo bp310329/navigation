@@ -14,7 +14,6 @@ public:
 
     // Opens the device if it is not open yet; false when that fails
     bool open();
-    bool isOpen() const;
 
     // Raw code 0-4095 of `channel` (0-7), or -1 when the transfer fails
     int read(int channel);

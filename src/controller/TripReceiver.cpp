@@ -21,14 +21,13 @@ bool TripReceiver::receive(const QByteArray &data, QString *error) {
     if (!trip) {
         qWarning().noquote() << "TripReceiver: ignoring route:" << reason
                              << "| received:" << QString::fromUtf8(data.left(500));
-        if (error)
-            *error = reason;
+        *error = reason;
         emit tripRejected(reason);
         return false;
     }
 
     m_pendingTrip = *trip;
-    emit tripReceived(int(m_pendingTrip->stops.size()));
+    emit tripReceived();
 
     const Position position = m_locationProvider->position();
     if (position.valid)

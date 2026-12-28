@@ -3,50 +3,41 @@
 #include <QObject>
 #include <QTimer>
 #include <QtQml/qqmlregistration.h>
-#include <QGeoPositionInfoSource>
 
 #include "data/Position.h"
+#include "location/SerialGpsSource.h"
 
 class QGeoPositionInfo;
 
-// Exposes the current device position to the rest of the application.
-// Positions come from any QGeoPositionInfoSource (dummy, NMEA/serial GPS,
-// platform default), so the backend can be swapped without changing users.
+// The current position from the GPS receiver on the serial port
 class LocationProvider : public QObject {
     Q_OBJECT
     QML_ELEMENT
     QML_UNCREATABLE("Provided by the application")
 
-    Q_PROPERTY(bool locationAvailable
-               READ locationAvailable
-               NOTIFY locationAvailableChanged)
-
-    Q_PROPERTY(Position position
-               READ position
-               NOTIFY positionUpdated)
+    // There is a current fix
+    Q_PROPERTY(bool locationAvailable READ locationAvailable NOTIFY locationAvailableChanged)
+    // The last position; stays valid after the fix is lost
+    Q_PROPERTY(Position position READ position NOTIFY positionUpdated)
 
 public:
-    explicit LocationProvider(QGeoPositionInfoSource *source,
+    explicit LocationProvider(const QString &gpsPort = QStringLiteral("/dev/serial0"),
                               QObject *parent = nullptr);
 
-    Q_INVOKABLE bool locationAvailable() const;
-    Q_INVOKABLE Position position() const;
+    bool locationAvailable() const;
+    Position position() const;
 
-    Q_INVOKABLE void start();
-    Q_INVOKABLE void stop();
+    void start();
 
 signals:
     void positionUpdated(const Position &position);
-    void locationAvailableChanged(bool available);
-
-private slots:
-    void onPositionUpdated(const QGeoPositionInfo &info);
-    void onSourceError(QGeoPositionInfoSource::Error error);
+    void locationAvailableChanged();
 
 private:
+    void onPositionUpdated(const QGeoPositionInfo &info);
     void setLocationAvailable(bool available);
 
-    QGeoPositionInfoSource *m_source;
+    SerialGpsSource m_source;
     QTimer m_fixTimeout; // runs out when positions stop arriving
     bool m_locationAvailable = false;
     Position m_position;

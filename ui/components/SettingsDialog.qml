@@ -9,7 +9,6 @@ Popup {
     id: root
 
     required property SystemController systemController
-    // Null without a compass
     required property CompassSensor compass
 
     // TODO: not used by anything yet
@@ -108,7 +107,6 @@ Popup {
 
         // Compass
         Rectangle {
-            visible: root.compass !== null
             Layout.fillWidth: true
             implicitHeight: compassColumn.implicitHeight + 2 * 18
             radius: 20
@@ -141,8 +139,7 @@ Popup {
                         Text {
                             Layout.fillWidth: true
                             wrapMode: Text.WordWrap
-                            text: !root.compass ? ""
-                                : !root.compass.available ? qsTr("Sensors not found")
+                            text: !root.compass.available ? qsTr("Sensors not found")
                                 : root.compass.calibrating
                                   ? qsTr("Turn the device slowly in all directions: flat, tilted, on its edges and upside down")
                                 : root.compass.calibrationError
@@ -151,16 +148,16 @@ Popup {
                                   ? qsTr("Magnetic disturbance nearby, not used")
                                 : root.compass.calibrated ? qsTr("Calibrated")
                                 : qsTr("Not calibrated; the direction comes from GPS while moving")
-                            color: root.compass && (root.compass.calibrationError || !root.compass.available)
+                            color: root.compass.calibrationError || !root.compass.available
                                    ? Theme.danger : Theme.textSecondary
                             font.pixelSize: Theme.fontSmall
                         }
                     }
 
                     PillButton {
-                        primary: !!root.compass && !root.compass.calibrated && !root.compass.calibrating
-                        enabled: !!root.compass && root.compass.available
-                        text: root.compass && root.compass.calibrating ? qsTr("Cancel") : qsTr("Calibrate")
+                        primary: !root.compass.calibrated && !root.compass.calibrating
+                        enabled: root.compass.available
+                        text: root.compass.calibrating ? qsTr("Cancel") : qsTr("Calibrate")
                         onClicked: root.compass.calibrating ? root.compass.cancelCalibration()
                                                             : root.compass.startCalibration()
                     }
@@ -168,14 +165,14 @@ Popup {
 
                 // Orientations seen so far
                 Rectangle {
-                    visible: !!root.compass && root.compass.calibrating
+                    visible: root.compass.calibrating
                     Layout.fillWidth: true
                     implicitHeight: 12
                     radius: 6
                     color: Theme.surfacePressed
 
                     Rectangle {
-                        width: parent.width * (root.compass ? root.compass.calibrationProgress : 0)
+                        width: parent.width * root.compass.calibrationProgress
                         height: parent.height
                         radius: parent.radius
                         color: Theme.accent

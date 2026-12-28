@@ -1,11 +1,8 @@
 #pragma once
 
-#include <QByteArray>
-#include <QList>
-#include <QString>
-#include <optional>
 #include <QObject>
 #include <QtQml/qqmlregistration.h>
+#include <optional>
 
 #include "data/Position.h"
 #include "data/TripParser.h"
@@ -27,14 +24,13 @@ public:
                  RoutingService *routingService,
                  QObject *parent = nullptr);
 
-public slots:
     // Returns false and ignores the data when it is not a valid route;
-    // `error` (if given) then says why
-    bool receive(const QByteArray &data, QString *error = nullptr);
+    // `error` then says why
+    bool receive(const QByteArray &data, QString *error);
 
 signals:
     // A valid route arrived; emitted before its calculation starts
-    void tripReceived(int stopCount);
+    void tripReceived();
     // The data was not a usable route; `reason` says why
     void tripRejected(const QString &reason);
 

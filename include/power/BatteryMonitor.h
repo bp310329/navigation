@@ -39,9 +39,6 @@ public:
 
     void start();
 
-    // Charge level 0-100 for a smoothed pack voltage
-    static int levelForVoltage(double packVoltage);
-
 signals:
     void availableChanged();
     void voltageChanged();
@@ -51,6 +48,8 @@ signals:
     void emptyReached();
 
 private:
+    // Charge level 0-100 for a smoothed pack voltage
+    static int levelForVoltage(double packVoltage);
     void sample();
     // Pack voltage from the median of a burst of readings, or a negative
     // value when the ADC cannot be read

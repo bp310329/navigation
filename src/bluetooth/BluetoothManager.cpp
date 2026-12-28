@@ -27,7 +27,6 @@ BluetoothManager::~BluetoothManager() {
 
 BluetoothManager::State BluetoothManager::state() const { return m_state; }
 QString BluetoothManager::deviceName() const { return m_deviceName; }
-QString BluetoothManager::deviceAddress() const { return m_deviceAddress; }
 QString BluetoothManager::localName() const { return m_localDevice.name(); }
 QString BluetoothManager::errorString() const { return m_errorString; }
 

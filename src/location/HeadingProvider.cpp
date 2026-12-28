@@ -46,18 +46,16 @@ double normalizeDegrees(double degrees) {
     return degrees < 0 ? degrees + 360.0 : degrees;
 }
 
+// a - b in -180..180 degrees
 double angleDifference(double a, double b) {
-    double d = std::fmod(a - b + 540.0, 360.0) - 180.0;
-    return d;
+    return std::fmod(a - b + 540.0, 360.0) - 180.0;
 }
 }
 
 HeadingProvider::HeadingProvider(LocationProvider *locationProvider, CompassSensor *compass,
                                  QObject *parent)
-    : QObject(parent),
-      m_locationProvider(locationProvider),
-      m_compass(compass) {
-    connect(m_locationProvider, &LocationProvider::positionUpdated,
+    : QObject(parent) {
+    connect(locationProvider, &LocationProvider::positionUpdated,
             this, &HeadingProvider::onPositionUpdated);
 
     m_staleTimer.setSingleShot(true);
@@ -68,20 +66,14 @@ HeadingProvider::HeadingProvider(LocationProvider *locationProvider, CompassSens
         setAvailable(false);
     });
 
-    if (m_compass) {
-        connect(m_compass, &CompassSensor::fieldMeasured,
-                this, &HeadingProvider::onFieldMeasured);
-        // A new calibration changes the field the model was learned for
-        connect(m_compass, &CompassSensor::calibrationChanged, this, [this] {
-            m_hasModel = false;
-            m_learnedCourses = 0;
-            if (m_aligned) {
-                m_aligned = false;
-                emit alignedChanged();
-            }
-        });
-        loadModel();
-    }
+    connect(compass, &CompassSensor::fieldMeasured, this, &HeadingProvider::onFieldMeasured);
+    // A new calibration changes the field the model was learned for
+    connect(compass, &CompassSensor::calibrationChanged, this, [this] {
+        m_hasModel = false;
+        m_learnedCourses = 0;
+        m_aligned = false;
+    });
+    loadModel();
 }
 
 HeadingProvider::~HeadingProvider() {
@@ -91,7 +83,6 @@ HeadingProvider::~HeadingProvider() {
 
 bool HeadingProvider::available() const { return m_available; }
 double HeadingProvider::heading() const { return m_heading; }
-bool HeadingProvider::aligned() const { return m_aligned; }
 
 void HeadingProvider::onFieldMeasured(QPointF field) {
     m_lastField.start();
@@ -121,8 +112,8 @@ void HeadingProvider::onPositionUpdated(const Position &position) {
     if (!position.valid || !position.hasHeading)
         return;
 
-    // No compass, or not delivering: follow the GPS course while moving
-    const bool compassActive = m_compass && m_lastField.isValid()
+    // Compass not delivering: follow the GPS course while moving
+    const bool compassActive = m_lastField.isValid()
                             && m_lastField.elapsed() < CompassStaleMs;
     if (!compassActive) {
         if (position.speed >= MinimumCourseSpeed) {
@@ -184,7 +175,6 @@ void HeadingProvider::learn(double courseDegrees, QPointF field) {
     ++m_learnedCourses;
     if (!m_aligned && m_learnedCourses >= CoursesUntilAligned) {
         m_aligned = true;
-        emit alignedChanged();
         qInfo().noquote() << "Heading: compass aligned to GPS, offset"
                           << std::atan2(m_model[1], m_model[0]) * RadiansToDegrees << "deg";
     }

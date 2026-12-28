@@ -3,17 +3,7 @@ The project also involves working with Linux, CMake, native ARM64 library compil
 
 ## Building
 
-Requires Qt 6.8+ (Quick, Location, Positioning, Network), MapLibre Native Qt and Ninja.
-
-Each device keeps its own paths in `CMakeUserPresets.json`, which is not committed:
-
-1. Copy `CMakeUserPresets.json.example` to `CMakeUserPresets.json`.
-2. Set `inherits` to `windows` or `linux`.
-3. Set `CMAKE_PREFIX_PATH` to this device's Qt and MapLibre install directories.
-4. Set `NAV_VALHALLA_URL` to this device's Valhalla server.
-5. Set `NAV_MAP_STYLE` to the map style: the online OpenFreeMap URL, or the local style of the offline map (see below).
-
-Then run:
+Runs on the Raspberry Pi 4 and is developed on it. Requires Qt 6.8+ (Quick, Location, Positioning, Network, Bluetooth, SerialPort), MapLibre Native Qt installed in `~/dev/maplibre-install`, and Ninja.
 
 ```sh
 cmake --preset local
@@ -21,7 +11,12 @@ cmake --build --preset local
 ```
 
 The output goes to `build/local/`. In VS Code, CMake Tools picks up the `local` preset automatically.
-To use a different Valhalla server without rebuilding, set the `NAV_VALHALLA_URL` environment variable (and `NAV_MAP_STYLE` for the map) before starting the app.
+
+The app expects on this device:
+
+- GPS receiver (NMEA) on `/dev/serial0`
+- Valhalla routing server on `http://127.0.0.1:8002`
+- offline map style in `~/dev/map-data/style/bright.json` (see below)
 
 ### Offline map
 
@@ -40,11 +35,11 @@ ln -s ~/mapdata/pi-maps/poland.mbtiles ~/dev/map-data/map.mbtiles
 scripts/build-offline-map.sh --style-only ~/dev/map-data
 ```
 
-Then set `NAV_MAP_STYLE` to `~/dev/map-data/style/bright.json` (as an absolute path) in `CMakeUserPresets.json` and reconfigure. Outside the extract's area the map is empty.
+The app loads `~/dev/map-data/style/bright.json`. Outside the extract's area the map is empty.
 
 ## Compass
 
-The direction of travel comes from a tilt-compensated compass: a GY-271 board (QMC5883P magnetometer, I2C address `0x2C`) and an ADXL345 accelerometer (`0x53`) on I2C bus 1, mounted together and roughly level. While navigating, the map is turned so the direction of travel points up; otherwise north stays up and only the position arrow turns. Above about 15 km/h the GPS course is used; the compass covers slow driving and stops. Without the sensors, or when simulating, the GPS course is used while moving.
+The direction of travel comes from a tilt-compensated compass: a GY-271 board (QMC5883P magnetometer, I2C address `0x2C`) and an ADXL345 accelerometer (`0x53`) on I2C bus 1, mounted together and roughly level. While navigating, the map is turned so the direction of travel points up; otherwise north stays up and only the position arrow turns. Above about 15 km/h the GPS course is used; the compass covers slow driving and stops. Without working sensors the GPS course is used while moving.
 
 - **Calibration:** in Settings, tap **Calibrate** next to Compass and slowly turn the device in all directions (flat, tilted, on its edges, upside down) until the bar is full. This removes the field of nearby electronics and finds how the magnetometer chip is turned relative to the accelerometer. Repeat it when the electronics around the sensors change. It is stored in `~/.config/navigation/navigation.conf`.
 - **Alignment while driving:** above 18 km/h on straight roads, the GPS course corrects the compass. It learns the magnetic declination, how the boards are turned in the vehicle and the vehicle's own magnetic field, and keeps them for the next start. After about 30 such GPS fixes (a few minutes of driving in different directions) the compass is aligned.
@@ -94,9 +89,3 @@ Without scenic roads no options are sent, and Valhalla's defaults apply. Every l
 The vehicle and scenic roads choice apply only to that route, including when it is recalculated after leaving it. Routes created on the device by tapping the map always use the defaults.
 
 `TripReceiver::receive()` takes this data and calculates the route from the current position, through the stops and back to the start. While navigating, stops are reached in order. If the car leaves the route, the new route goes only through the stops that haven't been reached yet.
-
-To test without a phone, load a route from a file:
-
-```sh
-appnavigation --trip testdata/trip-katowice.json
-```

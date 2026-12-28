@@ -21,9 +21,8 @@ class BluetoothManager : public QObject {
     QML_UNCREATABLE("Provided by the application")
 
     Q_PROPERTY(State state READ state NOTIFY stateChanged)
-    // Name and address of the connected phone
+    // Name of the connected phone
     Q_PROPERTY(QString deviceName READ deviceName NOTIFY stateChanged)
-    Q_PROPERTY(QString deviceAddress READ deviceAddress NOTIFY stateChanged)
     // Bluetooth name of this device, as the phone sees it
     Q_PROPERTY(QString localName READ localName NOTIFY localNameChanged)
     // Why the phone cannot connect, while Unavailable
@@ -45,7 +44,6 @@ public:
 
     State state() const;
     QString deviceName() const;
-    QString deviceAddress() const;
     QString localName() const;
     QString errorString() const;
 

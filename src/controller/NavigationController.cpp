@@ -2,6 +2,7 @@
 
 #include <cmath>
 
+#include "location/HeadingProvider.h"
 #include "location/LocationProvider.h"
 #include "routing/RoutingService.h"
 
@@ -21,14 +22,20 @@ constexpr qint64 RerouteCooldownMs = 10000;
 
 NavigationController::NavigationController(LocationProvider *locationProvider,
                                            RoutingService *routingService,
+                                           HeadingProvider *headingProvider,
                                            QObject *parent)
     : QObject(parent),
       m_locationProvider(locationProvider),
-      m_routingService(routingService) {
+      m_routingService(routingService),
+      m_headingProvider(headingProvider) {
     connect(m_locationProvider, &LocationProvider::positionUpdated,
             this, &NavigationController::onPositionUpdated);
     connect(m_routingService, &RoutingService::routeChanged,
             this, &NavigationController::onRouteChanged);
+    connect(m_headingProvider, &HeadingProvider::headingChanged,
+            this, &NavigationController::headingChanged);
+    connect(m_headingProvider, &HeadingProvider::availableChanged,
+            this, &NavigationController::headingChanged);
     // Request finished, whether with a new route or an error
     connect(m_routingService, &RoutingService::busyChanged, this, [this] {
         if (!m_routingService->busy())
@@ -37,7 +44,6 @@ NavigationController::NavigationController(LocationProvider *locationProvider,
 }
 
 bool NavigationController::navigating() const { return m_navigating; }
-bool NavigationController::arrived() const { return m_arrived; }
 bool NavigationController::rerouting() const { return m_rerouting; }
 QString NavigationController::maneuverType() const { return m_maneuverType; }
 QString NavigationController::instruction() const { return m_instruction; }
@@ -53,13 +59,11 @@ QString NavigationController::nextStopName() const {
 }
 double NavigationController::distanceToNextStop() const { return m_distanceToNextStop; }
 int NavigationController::secondsToNextStop() const { return m_secondsToNextStop; }
-double NavigationController::heading() const { return m_heading; }
+double NavigationController::heading() const {
+    return m_headingProvider->available() ? m_headingProvider->heading() : m_routeBearing;
+}
 QVariantList NavigationController::traveledPath() const { return m_traveledPath; }
 QVariantList NavigationController::remainingPath() const { return m_remainingPath; }
-
-void NavigationController::setHeadingProvider(HeadingProvider *headingProvider) {
-    m_headingProvider = headingProvider;
-}
 
 void NavigationController::startNavigation() {
     const Route &route = m_routingService->route();
@@ -126,12 +130,9 @@ void NavigationController::setReachedStops(int count) {
     count = qMin(count, int(m_tripStops.size()));
     if (count <= m_reachedStops)
         return;
-    const int previous = m_reachedStops;
     m_reachedStops = count;
     m_stopsList = RoutingService::stopsToVariantList(m_tripStops, m_reachedStops);
     emit stopsChanged();
-    for (int i = previous; i < count; ++i)
-        emit stopReached(i);
 }
 
 void NavigationController::updateProgress(const Position &position) {
@@ -182,11 +183,13 @@ void NavigationController::updateProgress(const Position &position) {
     m_secondsToNextStop = m_arrived
         ? 0 : int(std::lround(m_tracker.timeToLegEnd(progress, nextStopLeg)));
 
-    // No heading source yet: until the GPS reports a direction of travel,
-    // the direction of the route at the current position stands in for it
-    m_heading = m_headingProvider && m_headingProvider->available() ? m_headingProvider->heading()
-              : position.hasHeading ? position.heading
-              : progress.routeBearing;
+    // Stands in for the direction of travel while HeadingProvider has none,
+    // e.g. before the first GPS course without a usable compass
+    if (m_routeBearing != progress.routeBearing) {
+        m_routeBearing = progress.routeBearing;
+        if (!m_headingProvider->available())
+            emit headingChanged();
+    }
 
     // Split the route at the snapped position into traveled and remaining parts
     m_traveledPath.clear();
@@ -263,9 +266,8 @@ void NavigationController::checkOffRoute(const Position &position,
     // Same vehicle and road preferences as the route being left, e.g. the
     // ones sent from the phone
     m_routingService->calculateRoute(position.coordinate(), remainingStops,
-                                     m_headingProvider && m_headingProvider->available()
-                                         ? m_headingProvider->heading()
-                                         : position.hasHeading ? position.heading : -1.0,
+                                     m_headingProvider->available()
+                                         ? m_headingProvider->heading() : -1.0,
                                      m_routingService->route().options);
 }
 
@@ -280,7 +282,7 @@ void NavigationController::setNavigating(bool navigating) {
     if (m_navigating == navigating)
         return;
     m_navigating = navigating;
-    emit navigatingChanged(m_navigating);
+    emit navigatingChanged();
 }
 
 // Groups Valhalla maneuver types into the arrow kinds the UI can draw

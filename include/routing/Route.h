@@ -39,11 +39,6 @@ struct RouteOptions {
     // Prefer quieter roads, even when that takes longer; the same Valhalla
     // options as the phone app use (see RoutingService::costing())
     bool scenicRoads = false;
-
-    bool operator==(const RouteOptions &other) const {
-        return vehicle == other.vehicle && scenicRoads == other.scenicRoads;
-    }
-    bool operator!=(const RouteOptions &other) const { return !(*this == other); }
 };
 
 // Calculated route: geometry plus the maneuvers along it, split into legs.

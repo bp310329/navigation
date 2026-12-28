@@ -30,16 +30,10 @@ void SystemController::shutdown() {
     if (m_shuttingDown)
         return;
     clearError();
-
-#ifdef Q_OS_LINUX
     setShuttingDown(true);
     // There is no one to type a password, so fail instead of asking for it
     m_process.start(QStringLiteral("systemctl"),
                     { QStringLiteral("--no-ask-password"), QStringLiteral("poweroff") });
-#else
-    // Do not turn off a development computer
-    fail(QStringLiteral("only supported on Linux"));
-#endif
 }
 
 void SystemController::clearError() {
