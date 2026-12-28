@@ -10,6 +10,9 @@ Popup {
     required property SystemController systemController
     required property CompassSensor compass
 
+    // Hide the app to reach the desktop; it comes back from the taskbar
+    signal minimizeClicked()
+
     // Shutting down takes a second tap, so it cannot be triggered by accident
     property bool confirmingShutdown: false
 
@@ -131,6 +134,14 @@ Popup {
                     }
                 }
             }
+        }
+
+        PillButton {
+            Layout.fillWidth: true
+            primary: false
+            text: qsTr("Minimize")
+            iconPath: Icons.minimize
+            onClicked: root.minimizeClicked()
         }
 
         // Shutdown

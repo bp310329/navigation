@@ -4,10 +4,12 @@ import navigation
 
 ApplicationWindow {
     id: window
-    // 7" touchscreen resolution
+    // Full screen on the 7" 1280x720 touchscreen, without the window title
+    // bar and over the taskbar. Minimized from Settings, it is brought back
+    // from the taskbar.
     width: 1280
     height: 720
-    visible: true
+    visibility: Window.FullScreen
     title: qsTr("Navigation")
     color: Theme.chrome
 
@@ -55,6 +57,10 @@ ApplicationWindow {
         id: settingsDialog
         systemController: window.systemController
         compass: window.compass
+        onMinimizeClicked: {
+            close()
+            window.showMinimized()
+        }
     }
 
     MapView {

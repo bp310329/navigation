@@ -22,5 +22,6 @@ QtObject {
     readonly property string uturnRight: "M8 21V9a4 4 0 0 1 8 0v5h3l-4.5 5.5L10 14h3V9a1 1 0 0 0-2 0v12z"
     readonly property string roundabout: "M12 3a6 6 0 1 1 0 12a6 6 0 1 1 0-12zM12 6a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM10.5 14.5h3V22h-3z"
 
+    readonly property string minimize: "M6 19h12v2H6z"
     readonly property string close:"M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"
 }
