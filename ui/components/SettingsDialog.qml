@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import QtQuick.Templates as T
 import navigation
 
 // Modal card with the application settings and the device shutdown
@@ -10,9 +9,6 @@ Popup {
 
     required property SystemController systemController
     required property CompassSensor compass
-
-    // TODO: not used by anything yet
-    property alias debugMode: debugSwitch.checked
 
     // Shutting down takes a second tap, so it cannot be triggered by accident
     property bool confirmingShutdown: false
@@ -57,51 +53,6 @@ Popup {
                 primary: false
                 iconPath: Icons.close
                 onClicked: root.close()
-            }
-        }
-
-        // Debug mode; the whole row toggles the switch
-        T.Switch {
-            id: debugSwitch
-            Layout.fillWidth: true
-            implicitHeight: Theme.touchTarget
-            leftPadding: 20
-            rightPadding: 20
-            text: qsTr("Debug mode")
-
-            contentItem: Text {
-                text: debugSwitch.text
-                color: Theme.textPrimary
-                font.pixelSize: Theme.fontBody
-                font.weight: Font.DemiBold
-                verticalAlignment: Text.AlignVCenter
-            }
-
-            indicator: Rectangle {
-                x: debugSwitch.width - width - debugSwitch.rightPadding
-                y: (debugSwitch.height - height) / 2
-                width: 76
-                height: 44
-                radius: height / 2
-                color: debugSwitch.checked ? Theme.accent : Theme.disabled
-                Behavior on color { ColorAnimation { duration: 120 } }
-
-                Rectangle {
-                    x: debugSwitch.checked ? parent.width - width - 5 : 5
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 34
-                    height: 34
-                    radius: height / 2
-                    color: Theme.surface
-                    Behavior on x { NumberAnimation { duration: 120 } }
-                }
-            }
-
-            background: Rectangle {
-                radius: 20
-                color: debugSwitch.pressed ? Theme.surfacePressed : "transparent"
-                border.color: Theme.outline
-                border.width: 2
             }
         }
 
