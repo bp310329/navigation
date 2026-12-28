@@ -186,7 +186,21 @@ ApplicationWindow {
 
     // --- Floating map buttons ---
 
+    // Turns the map back to north up; shown only when it is turned
     FloatingButton {
+        anchors.right: parent.right
+        anchors.bottom: myLocationButton.top
+        anchors.rightMargin: Theme.spacing
+        anchors.bottomMargin: Theme.spacing
+        visible: mapView.rotated
+        iconPath: Icons.navigation
+        iconColor: Theme.danger
+        iconRotation: -mapView.bearing
+        onClicked: mapView.resetNorth()
+    }
+
+    FloatingButton {
+        id: myLocationButton
         anchors.right: parent.right
         anchors.bottom: window.bottomPanel.top
         anchors.margins: Theme.spacing

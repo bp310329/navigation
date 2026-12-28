@@ -9,6 +9,7 @@ T.Button {
 
     property string iconPath
     property color iconColor: Theme.textSecondary
+    property real iconRotation: 0
 
     implicitWidth: Theme.touchTarget
     implicitHeight: Theme.touchTarget
@@ -21,6 +22,7 @@ T.Button {
             anchors.centerIn: parent
             path: control.iconPath
             size: Theme.iconLarge
+            rotation: control.iconRotation
             color: control.enabled ? control.iconColor : Theme.disabled
         }
     }

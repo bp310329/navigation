@@ -76,6 +76,39 @@ Item {
                                    Qt.point(width / 2, height - bottomInset - 120))
     }
 
+    // Zoom by `levels` keeping the map point under `position` in place; while
+    // following the location, the location stays in place instead
+    function zoomAround(position, levels) {
+        const target = Math.max(map.minimumZoomLevel,
+                                Math.min(map.maximumZoomLevel, Math.round(map.zoomLevel + levels)))
+        zoomAnimation.stop()
+        map.zoomAnchor = position
+        map.zoomAnchorCoordinate = map.toCoordinate(position, false)
+        map.animatedZoom = map.zoomLevel
+        zoomAnimation.from = map.zoomLevel
+        zoomAnimation.to = target
+        zoomAnimation.start()
+    }
+
+    // Map turned by the user, away from north (not while navigating, where
+    // it follows the direction of travel)
+    readonly property real bearing: map.bearing
+    readonly property bool rotated: !navigating && Math.abs(((map.bearing % 360) + 540) % 360 - 180) > 0.5
+
+    function resetNorth() {
+        northAnimation.from = ((map.bearing % 360) + 540) % 360 - 180
+        northAnimation.start()
+    }
+
+    NumberAnimation {
+        id: northAnimation
+        target: map
+        property: "bearing"
+        to: 0
+        duration: 300
+        easing.type: Easing.OutCubic
+    }
+
     function fitRoute() {
         followingLocation = false
         map.fitViewportToMapItems([routeLine])
@@ -277,20 +310,69 @@ Item {
         }
 
         // Tap / click to place the destination
+        // One tap places the destination (not while navigating), two zoom in.
+        // The single tap waits for the double-tap interval, so zooming in
+        // does not also move the destination.
         TapHandler {
             id: tap
-            enabled: !root.navigating
-            onTapped: (eventPoint) => {
-                root.destinationCoordinate = map.toCoordinate(eventPoint.position, false)
+            onSingleTapped: (eventPoint) => {
+                if (root.navigating)
+                    return
+                singleTapTimer.position = eventPoint.position
+                singleTapTimer.restart()
+            }
+            onDoubleTapped: (eventPoint) => {
+                singleTapTimer.stop()
+                root.zoomAround(eventPoint.position, 1)
             }
         }
 
-        // Pan with mouse drag or one finger
+        Timer {
+            id: singleTapTimer
+            property point position
+            interval: Application.styleHints.mouseDoubleClickInterval
+            onTriggered: root.destinationCoordinate = map.toCoordinate(position, false)
+        }
+
+        // Pan with mouse drag or one finger; a quick swipe keeps the map
+        // gliding for a moment
         DragHandler {
             id: drag
             target: null
-            onActiveChanged: if (active) root.followingLocation = false
+            onActiveChanged: {
+                if (active) {
+                    flick.stop()
+                    root.followingLocation = false
+                } else {
+                    flick.restart(centroid.velocity)
+                }
+            }
             onTranslationChanged: (delta) => map.pan(-delta.x, -delta.y)
+        }
+
+        property vector3d flickOffset
+        onFlickOffsetChanged: if (flick.running) {
+            map.pan(-(flickOffset.x - flick.lastOffset.x), -(flickOffset.y - flick.lastOffset.y))
+            flick.lastOffset = flickOffset
+        }
+
+        Vector3dAnimation on flickOffset {
+            id: flick
+            property vector3d lastOffset
+            from: Qt.vector3d(0, 0, 0)
+            duration: 500
+            easing.type: Easing.OutQuad
+
+            function restart(velocity) {
+                stop()
+                // Too slow to be a swipe
+                if (Math.hypot(velocity.x, velocity.y) < 300)
+                    return
+                map.flickOffset = Qt.vector3d(0, 0, 0)
+                lastOffset = Qt.vector3d(0, 0, 0)
+                to = Qt.vector3d(velocity.x / duration * 100, velocity.y / duration * 100, 0)
+                start()
+            }
         }
 
         // Zoom with mouse wheel, keeping the point under the cursor in place
@@ -306,36 +388,80 @@ Item {
             }
         }
 
-        // Zoom and rotate with two fingers (touchscreen / touchpad pinch)
+        // Zoom and rotate with two fingers (touchscreen / touchpad pinch).
+        // Turning starts only after a clear twist, so zooming does not turn
+        // the map by accident, and it snaps to north when close.
         PinchHandler {
             id: pinch
             target: null
             grabPermissions: PointerHandler.TakeOverForbidden
 
-            onActiveChanged: if (active) {
-                root.followingLocation = false
-                map.startCentroid = map.toCoordinate(pinch.centroid.position, false)
+            readonly property real twistThreshold: 15
+            property real twist: 0
+            property real startBearing: 0
+            property bool rotating: false
+            property real twistOffset: 0
+
+            onActiveChanged: {
+                if (active) {
+                    flick.stop()
+                    root.followingLocation = false
+                    map.startCentroid = map.toCoordinate(pinch.centroid.position, false)
+                    twist = 0
+                    rotating = false
+                    startBearing = map.bearing
+                } else {
+                    flick.restart(centroid.velocity)
+                }
             }
             onScaleChanged: (delta) => {
                 map.zoomLevel += Math.log2(delta)
                 map.alignCoordinateToPoint(map.startCentroid, pinch.centroid.position)
             }
             onRotationChanged: (delta) => {
-                map.bearing -= delta
+                twist += delta
+                if (!rotating) {
+                    if (Math.abs(twist) < twistThreshold)
+                        return
+                    rotating = true
+                    twistOffset = twist > 0 ? twistThreshold : -twistThreshold
+                }
+                const bearing = startBearing - (twist - twistOffset)
+                const fromNorth = ((bearing % 360) + 540) % 360 - 180
+                map.bearing = Math.abs(fromNorth) < 5 ? 0 : bearing
                 map.alignCoordinateToPoint(map.startCentroid, pinch.centroid.position)
             }
+        }
+
+        // Smooth zoom for double tap and the zoom shortcuts
+        property real animatedZoom
+        property point zoomAnchor
+        property geoCoordinate zoomAnchorCoordinate
+        onAnimatedZoomChanged: if (zoomAnimation.running) {
+            map.zoomLevel = animatedZoom
+            if (root.followingLocation)
+                root.updateCamera()
+            else
+                map.alignCoordinateToPoint(zoomAnchorCoordinate, zoomAnchor)
+        }
+        NumberAnimation {
+            id: zoomAnimation
+            target: map
+            property: "animatedZoom"
+            duration: 250
+            easing.type: Easing.OutCubic
         }
 
         // Keyboard zoom (Ctrl + / Ctrl -)
         Shortcut {
             enabled: map.zoomLevel < map.maximumZoomLevel
             sequences: [StandardKey.ZoomIn]
-            onActivated: map.zoomLevel = Math.round(map.zoomLevel + 1)
+            onActivated: root.zoomAround(Qt.point(map.width / 2, map.height / 2), 1)
         }
         Shortcut {
             enabled: map.zoomLevel > map.minimumZoomLevel
             sequences: [StandardKey.ZoomOut]
-            onActivated: map.zoomLevel = Math.round(map.zoomLevel - 1)
+            onActivated: root.zoomAround(Qt.point(map.width / 2, map.height / 2), -1)
         }
     }
 }
