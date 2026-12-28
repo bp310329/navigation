@@ -23,6 +23,11 @@ constexpr double MinimumLearningSpeed = 5.0;   // m/s, 18 km/h
 constexpr double MaximumTurnRate = 4.0;        // degrees per second
 // Without a compass, the GPS course is only meaningful while moving
 constexpr double MinimumCourseSpeed = 1.5;     // m/s
+// Above this the GPS course is used even with a compass: it is not bent by
+// the vehicle's steel or currents, and accurate at speed. The compass covers
+// slow driving and stops, where the GPS course wanders.
+constexpr double GpsCourseSpeed = 4.0;         // m/s, about 15 km/h
+constexpr int GpsCourseValidMs = 2500;         // a missed fix or two
 
 // Recursive least squares: old courses fade out over ~10 minutes of driving
 constexpr double Forgetting = 0.998;
@@ -99,6 +104,10 @@ void HeadingProvider::onFieldMeasured(QPointF field) {
                                        : field;
     m_hasAverageField = true;
 
+    // Driving at speed: the GPS course is shown instead
+    if (m_lastFastCourse.isValid() && m_lastFastCourse.elapsed() < GpsCourseValidMs)
+        return;
+
     // Invert the model: remove the vehicle's field, then turn by δ
     const double a = m_model[0], b = m_model[1];
     const double forward = field.x() - m_model[2];
@@ -133,6 +142,14 @@ void HeadingProvider::onPositionUpdated(const Position &position) {
     if (position.speed >= MinimumLearningSpeed && turnRate <= MaximumTurnRate
         && m_hasAverageField)
         learn(position.heading, m_averageField);
+
+    if (position.speed >= GpsCourseSpeed) {
+        m_lastFastCourse.start();
+        m_hasSmooth = false;
+        output(position.heading);
+    } else {
+        m_lastFastCourse.invalidate();
+    }
 }
 
 void HeadingProvider::learn(double courseDegrees, QPointF field) {

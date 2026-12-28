@@ -80,7 +80,6 @@ ApplicationWindow {
         navigating: window.controller.navigating
         heading: window.headingProvider.available ? window.headingProvider.heading
                                                   : window.controller.heading
-        headingAvailable: window.headingProvider.available || window.controller.navigating
         traveledPath: window.controller.traveledPath
         remainingPath: window.controller.remainingPath
 

@@ -15,8 +15,9 @@ class LocationProvider;
 // The direction the vehicle is facing, in degrees clockwise from true north,
 // updated many times a second.
 //
-// From the compass when there is one, otherwise from the GPS course while
-// moving. While driving straight at speed, the GPS course also corrects the
+// From the GPS course while driving faster than about 15 km/h; below that
+// from the compass, when there is one and its field is not disturbed,
+// otherwise from the GPS course while moving. While driving straight at speed, the GPS course also corrects the
 // compass: it learns, together, the magnetic declination, how the sensors
 // are turned in the vehicle and the vehicle's own magnetic field. The model
 // for the horizontal field h measured at true heading ψ is
@@ -80,6 +81,7 @@ private:
 
     double m_lastCourse = 0.0;
     QElapsedTimer m_lastCourseTime;
+    QElapsedTimer m_lastFastCourse; // last GPS fix fast enough to show its course
 
     QTimer m_staleTimer;         // the compass stopped delivering readings
     bool m_available = false;

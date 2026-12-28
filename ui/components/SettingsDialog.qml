@@ -147,6 +147,8 @@ Popup {
                                   ? qsTr("Turn the device slowly in all directions: flat, tilted, on its edges and upside down")
                                 : root.compass.calibrationError
                                   ? qsTr("Calibration failed: %1").arg(root.compass.calibrationError)
+                                : root.compass.calibrated && root.compass.disturbed
+                                  ? qsTr("Magnetic disturbance nearby, not used")
                                 : root.compass.calibrated ? qsTr("Calibrated")
                                 : qsTr("Not calibrated; the direction comes from GPS while moving")
                             color: root.compass && (root.compass.calibrationError || !root.compass.available)

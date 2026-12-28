@@ -36,6 +36,9 @@ class CompassSensor : public QObject {
     Q_PROPERTY(double calibrationProgress READ calibrationProgress NOTIFY calibrationProgressChanged)
     // Why the last calibration failed, empty otherwise
     Q_PROPERTY(QString calibrationError READ calibrationError NOTIFY calibrationErrorChanged)
+    // The measured field does not look like the Earth's (wrong strength or
+    // angle): something magnetic nearby. No readings are passed on then.
+    Q_PROPERTY(bool disturbed READ disturbed NOTIFY disturbedChanged)
 
 public:
     explicit CompassSensor(const QString &bus = QStringLiteral("/dev/i2c-1"),
@@ -46,6 +49,7 @@ public:
     bool calibrating() const;
     double calibrationProgress() const;
     QString calibrationError() const;
+    bool disturbed() const;
 
     void start();
 
@@ -58,8 +62,9 @@ signals:
     void calibratingChanged();
     void calibrationProgressChanged();
     void calibrationErrorChanged();
+    void disturbedChanged();
     // A new reading: the horizontal field in the device's axes (gauss),
-    // x = forward, y = right. Only while calibrated.
+    // x = forward, y = right. Only while calibrated and not disturbed.
     void fieldMeasured(QPointF horizontalField);
 
 private:
@@ -69,6 +74,7 @@ private:
     void finishCalibration();
     void setAvailable(bool available);
     void setCalibrationError(const QString &error);
+    void checkDisturbance(const Vector3 &field, const Vector3 &down);
 
     I2cDevice m_accelerometer;
     I2cDevice m_magnetometer;
@@ -88,4 +94,12 @@ private:
     std::array<int, 14> m_orientationCounts {};
     double m_calibrationProgress = 0.0;
     QString m_calibrationError;
+
+    // Smoothed strength and inclination of the field, compared with the
+    // calibration's
+    double m_strength = 0.0;
+    double m_inclination = 0.0;
+    bool m_hasFieldShape = false;
+    bool m_disturbed = false;
+    int m_disturbanceCounter = 0;   // readings in a row against the current state
 };

@@ -37,10 +37,11 @@ Then set `NAV_MAP_STYLE` to `~/dev/map-data/style/bright.json` (as an absolute p
 
 ## Compass
 
-The direction of travel comes from a tilt-compensated compass: a GY-271 board (QMC5883P magnetometer, I2C address `0x2C`) and an ADXL345 accelerometer (`0x53`) on I2C bus 1, mounted together and roughly level. Whenever the map follows the position, it is turned so the direction of travel points up. Without the sensors, or when simulating, the GPS course is used while moving.
+The direction of travel comes from a tilt-compensated compass: a GY-271 board (QMC5883P magnetometer, I2C address `0x2C`) and an ADXL345 accelerometer (`0x53`) on I2C bus 1, mounted together and roughly level. While navigating, the map is turned so the direction of travel points up; otherwise north stays up and only the position arrow turns. Above about 15 km/h the GPS course is used; the compass covers slow driving and stops. Without the sensors, or when simulating, the GPS course is used while moving.
 
 - **Calibration:** in Settings, tap **Calibrate** next to Compass and slowly turn the device in all directions (flat, tilted, on its edges, upside down) until the bar is full. This removes the field of nearby electronics and finds how the magnetometer chip is turned relative to the accelerometer. Repeat it when the electronics around the sensors change. It is stored in `~/.config/navigation/navigation.conf`.
 - **Alignment while driving:** above 18 km/h on straight roads, the GPS course corrects the compass. It learns the magnetic declination, how the boards are turned in the vehicle and the vehicle's own magnetic field, and keeps them for the next start. After about 30 such GPS fixes (a few minutes of driving in different directions) the compass is aligned.
+- **Magnetic disturbance:** steel, a speaker or a magnet close to the sensors bends the field, and the heading from it can then be far off. When the measured field's strength or angle to the horizon doesn't match the calibration's, the compass is not used (Settings shows "Magnetic disturbance nearby") until it is back to normal for 2 seconds.
 
 
 

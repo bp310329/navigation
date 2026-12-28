@@ -2,6 +2,7 @@
 
 #include <QDebug>
 #include <QSettings>
+#include <algorithm>
 #include <cmath>
 
 namespace {
@@ -19,6 +20,15 @@ constexpr int SampleIntervalMs = 40;                 // 25 Hz
 constexpr double GravitySmoothing = 0.08;
 // After this many failed reads in a row the sensors count as gone
 constexpr int MaxFailedReads = 25;
+
+// The field counts as disturbed when its strength or angle to the horizon
+// is off from the calibration's by more than this
+constexpr double MaximumStrengthError = 0.2;     // fraction
+constexpr double MinimumInclinationError = 15.0; // degrees
+constexpr double FieldShapeSmoothing = 0.1;
+// Readings in a row before the state changes: 0.5 s to disturbed, 2 s back
+constexpr int ReadingsUntilDisturbed = 12;
+constexpr int ReadingsUntilUndisturbed = 50;
 
 constexpr int CalibrationTimeoutMs = 90000;
 // Readings per orientation needed before it counts as seen
@@ -76,6 +86,7 @@ bool CompassSensor::calibrated() const { return m_calibration.has_value(); }
 bool CompassSensor::calibrating() const { return m_calibrating; }
 double CompassSensor::calibrationProgress() const { return m_calibrationProgress; }
 QString CompassSensor::calibrationError() const { return m_calibrationError; }
+bool CompassSensor::disturbed() const { return m_disturbed; }
 
 void CompassSensor::start() {
     setAvailable(initChips());
@@ -169,7 +180,51 @@ void CompassSensor::sample() {
     const Vector3 right = cross(down, forward);
 
     const Vector3 field = m_calibration->apply(reading.field);
-    emit fieldMeasured(QPointF(dot(field, forward), dot(field, right)));
+    checkDisturbance(field, down);
+    if (!m_disturbed)
+        emit fieldMeasured(QPointF(dot(field, forward), dot(field, right)));
+}
+
+// A steel desk, a speaker or a magnet next to the sensors bends the field.
+// The heading taken from it can then be off by anything, and turning the
+// device a little can swing it a lot; better not to use it at all.
+void CompassSensor::checkDisturbance(const Vector3 &field, const Vector3 &down) {
+    const double strength = std::sqrt(dot(field, field));
+    if (strength <= 0.0)
+        return;
+    const double inclination = std::asin(std::clamp(dot(field, down) / strength, -1.0, 1.0))
+                             * 180.0 / 3.14159265358979323846;
+    if (m_hasFieldShape) {
+        m_strength += FieldShapeSmoothing * (strength - m_strength);
+        m_inclination += FieldShapeSmoothing * (inclination - m_inclination);
+    } else {
+        m_strength = strength;
+        m_inclination = inclination;
+        m_hasFieldShape = true;
+    }
+
+    const double maximumInclinationError =
+        std::max(MinimumInclinationError, 3.0 * m_calibration->inclinationSpread);
+    const bool looksDisturbed =
+        std::abs(m_strength - m_calibration->fieldStrength)
+            > MaximumStrengthError * m_calibration->fieldStrength
+        || std::abs(m_inclination - m_calibration->inclination) > maximumInclinationError;
+
+    if (looksDisturbed == m_disturbed) {
+        m_disturbanceCounter = 0;
+        return;
+    }
+    if (++m_disturbanceCounter < (looksDisturbed ? ReadingsUntilDisturbed : ReadingsUntilUndisturbed))
+        return;
+    m_disturbanceCounter = 0;
+    m_disturbed = looksDisturbed;
+    if (m_disturbed) {
+        qInfo().noquote() << "Compass: magnetic disturbance, field" << m_strength
+                          << "G at" << m_inclination << "deg; not used";
+    } else {
+        qInfo().noquote() << "Compass: field back to normal";
+    }
+    emit disturbedChanged();
 }
 
 void CompassSensor::startCalibration() {
@@ -231,6 +286,12 @@ void CompassSensor::finishCalibration() {
                       << "G, inclination" << calibration->inclination << "±"
                       << calibration->inclinationSpread << "deg";
     m_calibration = calibration;
+    m_hasFieldShape = false;
+    m_disturbanceCounter = 0;
+    if (m_disturbed) {
+        m_disturbed = false;
+        emit disturbedChanged();
+    }
     QSettings settings;
     m_calibration->save(settings);
     emit calibrationChanged();
