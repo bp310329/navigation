@@ -33,6 +33,13 @@ scripts/build-offline-map.sh ~/dev/data/poland-261103.osm.pbf ~/dev/map-data
 
 This downloads its own Java runtime and Planetiler, then builds `map.mbtiles` (OpenMapTiles schema, the same as OpenFreeMap) and a style with its fonts and icons, all in `~/dev/map-data`. The first run also downloads ~1 GB of coastline and Natural Earth data. For all of Poland it takes a few hours on a Raspberry Pi 4.
 
+Building the tiles on a PC is much faster. Planetiler there works the same way (Java 25, `--output=…/poland.mbtiles`); any OpenMapTiles-schema `.mbtiles` fits. Copy it to the device and link it into place, then prepare only the style:
+
+```sh
+ln -s ~/mapdata/pi-maps/poland.mbtiles ~/dev/map-data/map.mbtiles
+scripts/build-offline-map.sh --style-only ~/dev/map-data
+```
+
 Then set `NAV_MAP_STYLE` to `~/dev/map-data/style/bright.json` (as an absolute path) in `CMakeUserPresets.json` and reconfigure. Outside the extract's area the map is empty.
 
 ## Compass
